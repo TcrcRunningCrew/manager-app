@@ -219,3 +219,41 @@ export function deleteAdminCheckout(id: string) {
     method: "DELETE",
   });
 }
+
+// ---------------------------------------------------------------------------
+// Push notifications
+// ---------------------------------------------------------------------------
+
+export function registerPushToken(input: { token: string; platform: "ios" | "android" }) {
+  return request<{ ok: true }>("/api/mobile/push/register", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export function unregisterPushToken(token?: string) {
+  return request<{ ok: true }>("/api/mobile/push/register", {
+    method: "DELETE",
+    body: token ? { token } : undefined,
+  });
+}
+
+export function getPushStatus() {
+  return request<{ ok: true; registered: boolean }>("/api/mobile/push/status");
+}
+
+export function adminSendTestPush() {
+  return request<{ ok: true }>("/api/mobile/admin/push/test", {
+    method: "POST",
+  });
+}
+
+export type AdminPushStatusItem = {
+  accountId: string;
+  name: string;
+  hasSub: boolean;
+};
+
+export function getAdminPushStatus() {
+  return request<{ ok: true; admins: AdminPushStatusItem[] }>("/api/mobile/admin/push/status");
+}

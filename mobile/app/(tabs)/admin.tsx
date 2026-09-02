@@ -96,6 +96,12 @@ export default function AdminScreen() {
             detail={`활성 ${counts?.usersActive ?? 0}명 · 전체 ${counts?.usersTotal ?? 0}명`}
             onPress={() => router.push("/admin/users")}
           />
+          <NavCard
+            icon="🔔"
+            title="알림 설정"
+            detail={`운영진 구독 ${counts?.adminsSubscribed ?? 0} / ${counts?.adminsTotal ?? 0}명`}
+            onPress={() => router.push("/admin/push")}
+          />
         </View>
       </ScrollView>
     </SafeAreaView>

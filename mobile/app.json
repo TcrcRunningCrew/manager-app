@@ -10,7 +10,10 @@
     "backgroundColor": "#0B0D10",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.tcrc.manager"
+      "bundleIdentifier": "com.tcrc.manager",
+      "infoPlist": {
+        "UIBackgroundModes": ["remote-notification"]
+      }
     },
     "android": {
       "package": "com.tcrc.manager",
@@ -33,7 +36,13 @@
         "expo-secure-store",
         {}
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-notifications",
+        {
+          "color": "#C8FF3E"
+        }
+      ]
     ]
   }
 }

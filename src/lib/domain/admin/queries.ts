@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatYMD, todayInKST } from "@/lib/time";
+import { getAdminExpoTokens } from "@/lib/domain/push/expoTokens";
 
 export type AdminUser = {
   accountId: string;
@@ -100,17 +101,20 @@ export async function getAdminPushStatus(): Promise<{ accountId: string; name: s
   if (admins.length === 0) return [];
 
   const adminIds = admins.map((a: any) => a.accountId);
-  const { data: subs } = await supabaseServer
-    .from("push_subscriptions")
-    .select("account_id")
-    .in("account_id", adminIds);
+
+  // 웹 푸시 구독 + Expo(네이티브) 토큰을 한 번씩만 배치 조회 (N+1 없음)
+  const [{ data: subs }, expoTokens] = await Promise.all([
+    supabaseServer.from("push_subscriptions").select("account_id").in("account_id", adminIds),
+    getAdminExpoTokens(),
+  ]);
 
   const subsSet = new Set((subs ?? []).map((s: any) => s.account_id));
+  const expoSet = new Set(expoTokens.map((t) => t.account_id));
 
   return admins.map((a: any) => ({
     accountId: a.accountId,
     name: a.name,
-    hasSub: subsSet.has(a.accountId),
+    hasSub: subsSet.has(a.accountId) || expoSet.has(a.accountId),
   }));
 }
 

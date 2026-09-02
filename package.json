@@ -23,6 +23,7 @@
     "@toss/react": "^1.6.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "expo-server-sdk": "^7.2.0",
     "jose": "^6.2.10",
     "lottie-react": "^2.4.0",
     "lucide-react": "^1.14.0",

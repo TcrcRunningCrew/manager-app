@@ -15,8 +15,10 @@ import {
   getToken,
   loginWithKakao,
   setToken,
+  unregisterPushToken,
   type MobileUser,
 } from "@/lib/api";
+import { clearStoredPushToken, getStoredPushToken } from "@/lib/push";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -108,6 +110,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    try {
+      const storedToken = await getStoredPushToken();
+      await unregisterPushToken(storedToken ?? undefined);
+      await clearStoredPushToken();
+    } catch {
+      // best-effort: don't block sign-out on push cleanup
+    }
     await clearToken();
     setUser(null);
   }, []);

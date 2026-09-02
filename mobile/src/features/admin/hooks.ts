@@ -7,6 +7,9 @@ import {
   getAdminCheckouts,
   updateAdminCheckout,
   deleteAdminCheckout,
+  getPushStatus,
+  adminSendTestPush,
+  getAdminPushStatus,
   type CheckoutInput,
 } from "@/lib/api";
 import type { AdminCounts, AdminUser, MeetingUpdate, RecentCheckout } from "./types";
@@ -15,7 +18,29 @@ export const adminKeys = {
   counts: ["admin", "counts"] as const,
   users: ["admin", "users"] as const,
   checkouts: (from: string, to: string) => ["admin", "checkouts", from, to] as const,
+  pushStatus: ["push", "status"] as const,
+  adminPushStatus: ["admin", "push", "status"] as const,
 };
+
+export function usePushStatus() {
+  return useQuery({
+    queryKey: adminKeys.pushStatus,
+    queryFn: async () => (await getPushStatus()).registered,
+  });
+}
+
+export function useAdminPushStatus() {
+  return useQuery({
+    queryKey: adminKeys.adminPushStatus,
+    queryFn: async () => (await getAdminPushStatus()).admins,
+  });
+}
+
+export function useAdminSendTestPush() {
+  return useMutation({
+    mutationFn: () => adminSendTestPush(),
+  });
+}
 
 export function useAdminCounts() {
   return useQuery({

@@ -88,5 +88,43 @@ To avoid duplicating orchestration between Server Actions and API routes, move t
 Server Actions and API routes both call the service. Services may import from `next/cache` (revalidateTag) and `@/lib/*`
 but never from `next-auth` or `next/headers`. Existing tests must keep passing.
 
-## Out of scope (v1)
+## Out of scope (v1) — superseded by v1.1 below
 Push notifications (web-push ≠ native push; later via expo-notifications + Expo push tokens).
+
+## Push notifications (v1.1, native)
+
+Native devices register an **Expo push token** (expo-notifications). Server sends via Expo Push API (`expo-server-sdk`).
+Web-push (VAPID) stays as is; `sendPushToAdmins` fans out to BOTH web subscriptions and Expo tokens of admin users.
+
+### DB table (schema `tcrc`) — run manually in Supabase SQL editor
+```sql
+create table if not exists tcrc.expo_push_tokens (
+  token       text primary key,
+  account_id  text not null,
+  platform    text not null check (platform in ('ios','android')),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists expo_push_tokens_account_idx on tcrc.expo_push_tokens(account_id);
+```
+Domain module: `src/lib/domain/push/expoTokens.ts` → `upsertExpoToken(accountId, token, platform)`, `deleteExpoToken(token)`,
+`deleteExpoTokensByAccount(accountId)`, `getAdminExpoTokens(): Promise<{account_id, token}[]>`, `hasExpoToken(accountId)`.
+If the table is missing, log once and return empty/no-op (never crash checkout).
+Invalid tokens reported by Expo (`DeviceNotRegistered`) must be deleted.
+
+### POST /api/mobile/push/register  (auth)
+Body: `{ token: string /* ExponentPushToken[...] */, platform: "ios"|"android" }` → upsert (token re-bound to current account). `{ ok: true }`.
+
+### DELETE /api/mobile/push/register  (auth)
+Body: `{ token?: string }` — delete that token, or all tokens of the account if omitted. `{ ok: true }`.
+
+### GET /api/mobile/push/status  (auth)
+`{ ok: true, registered: boolean }` — whether the account has ≥1 Expo token.
+
+### POST /api/mobile/admin/push/test  (auth + admin)
+Sends a test notification to all admins (same as web `sendTestPushAction`). `{ ok: true }`.
+
+### GET /api/mobile/admin/push/status  (auth + admin)
+`{ ok: true, admins: { accountId, name, hasSub: boolean }[] }` — hasSub = web sub OR expo token (extend `getAdminPushStatus`).
+
+Notification payload → Expo message: `{ to, title, body, sound: "default", data: { url } }`.
+App handles tap: `data.url` maps to a route (`/admin/activity` etc.); unknown → home.

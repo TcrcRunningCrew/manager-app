@@ -5,6 +5,7 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "@/lib/auth";
+import { usePushNotifications } from "@/lib/usePushNotifications";
 import { colors } from "@/theme/tokens";
 
 const queryClient = new QueryClient();
@@ -13,6 +14,8 @@ function RootNavigation() {
   const { user, isLoading } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  usePushNotifications(!!user?.isRegistered);
 
   useEffect(() => {
     if (isLoading) return;
@@ -52,6 +55,7 @@ function RootNavigation() {
       <Stack.Screen name="checkout-qr" options={{ presentation: "card" }} />
       <Stack.Screen name="admin/users" />
       <Stack.Screen name="admin/activity" />
+      <Stack.Screen name="admin/push" />
     </Stack>
   );
 }
