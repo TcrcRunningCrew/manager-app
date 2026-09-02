@@ -6,7 +6,8 @@ import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { todayInKST, formatYMD, currentTimeKST } from "@/lib/time";
-import { checkoutAction, type CheckoutRankingData } from "../actions";
+import { checkoutAction } from "../actions";
+import { type CheckoutRankingData } from "@/lib/services/checkout";
 import { CheckoutSuccessModal } from "./CheckoutSuccessModal";
 
 const ACTIVITY_OPTIONS = [

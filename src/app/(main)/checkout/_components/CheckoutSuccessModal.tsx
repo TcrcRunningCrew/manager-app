@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { type CheckoutRankingData } from "../actions";
+import { type CheckoutRankingData } from "@/lib/services/checkout";
 
 interface CheckoutSuccessModalProps {
   isOpen: boolean;

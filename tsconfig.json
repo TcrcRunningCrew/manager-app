@@ -37,6 +37,7 @@
   "exclude": [
     "node_modules",
     "src/pages_legacy",
-    "src/services"
+    "src/services",
+    "mobile"
   ]
 }
