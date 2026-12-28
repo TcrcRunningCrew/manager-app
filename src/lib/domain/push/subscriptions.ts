@@ -51,24 +51,25 @@ export async function upsertPushSubscription(
   if (error) throw error;
 }
 
-// 구독 삭제
-export async function deletePushSubscription(accountId: string): Promise<void> {
-  const { error } = await supabaseServer
-    .from("push_subscriptions")
-    .delete()
-    .eq("account_id", accountId);
-
+/**
+ * 구독 삭제. endpoint 를 넘기면 그 기기의 구독일 때만 지운다.
+ * 계정당 구독은 하나라, 예전 기기에서 끄더라도 지금 받는 기기의 구독이 사라지지 않게 한다.
+ */
+export async function deletePushSubscription(accountId: string, endpoint?: string): Promise<void> {
+  let query = supabaseServer.from("push_subscriptions").delete().eq("account_id", accountId);
+  if (endpoint) query = query.eq("subscription->>endpoint", endpoint);
+  const { error } = await query;
   if (error) throw error;
 }
 
-// 특정 유저의 구독 여부 확인
-export async function hasPushSubscription(accountId: string): Promise<boolean> {
+/** 계정에 저장된 구독. 없으면 null */
+export async function getPushSubscription(accountId: string): Promise<PushSubscriptionRow | null> {
   const { data, error } = await supabaseServer
     .from("push_subscriptions")
-    .select("account_id")
+    .select("account_id, subscription")
     .eq("account_id", accountId)
     .limit(1);
 
-  if (error) return false;
-  return (data?.length ?? 0) > 0;
+  if (error) throw error;
+  return (data?.[0] as PushSubscriptionRow | undefined) ?? null;
 }

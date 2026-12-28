@@ -21,7 +21,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 flex items-center justify-between px-6 py-4 text-white",
+        "sticky top-0 z-40 flex items-center justify-between px-6 pb-4 pt-[calc(16px+env(safe-area-inset-top))] text-white",
         bgColor
       )}
     >
@@ -37,6 +37,7 @@ export function PageHeader({
       </h1>
       <button
         onClick={() => router.back()}
+        aria-label="뒤로"
         className="text-white p-2 ios-button rounded-tcrc-full"
       >
         <ArrowLeft size={24} />

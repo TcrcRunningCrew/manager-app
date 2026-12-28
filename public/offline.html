@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0D10">
+<title>연결이 끊겼어요 — T.C.R.C</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+    padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));
+    background:#0B0D10;color:#F4F6F8;text-align:center;
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+  h1{font-size:20px}
+  p{font-size:15px;line-height:1.5;color:#B8BFC9}
+  button{margin-top:12px;height:48px;padding:0 24px;border:0;border-radius:12px;background:#C8FF3E;color:#0B0D10;font:700 16px/1 inherit;font-family:inherit}
+</style>
+</head>
+<body>
+  <h1>인터넷 연결이 끊겼어요</h1>
+  <p>연결되면 보던 화면으로 돌아가요.</p>
+  <button type="button" onclick="location.reload()">다시 연결하기</button>
+  <script>addEventListener("online",function(){location.reload()})</script>
+</body>
+</html>

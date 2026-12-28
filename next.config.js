@@ -5,9 +5,7 @@ const nextConfig = {
   // Performance: tree-shake heavy packages
   experimental: {
     optimizePackageImports: [
-      "react-icons",
       "lucide-react",
-      "lottie-react",
       "qrcode.react",
     ],
   },
@@ -29,6 +27,11 @@ const nextConfig = {
           { key: "X-XSS-Protection", value: "1; mode=block" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
         ],
+      },
+      {
+        // 새 버전이 바로 반영되도록 서비스 워커는 매번 확인한다
+        source: "/sw.js",
+        headers: [{ key: "Cache-Control", value: "no-cache" }],
       },
     ];
   },

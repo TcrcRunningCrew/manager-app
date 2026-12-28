@@ -15,7 +15,7 @@ export default function CheckoutPage() {
         title="T.C.R.C"
         subtitle="출석체크"
         accent="var(--tcrc-accent-green)"
-        textColor="#fff"
+        textColor="#06210F"
       />
       <div
         style={{

@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import { formatYMD, todayInKST } from "@/lib/time";
+import { getAdminExpoTokens } from "@/lib/domain/push/expoTokens";
 
 export type AdminUser = {
   accountId: string;
@@ -43,6 +44,15 @@ export type RecentCheckout = {
   founder: boolean;
 };
 
+// activation / location 은 DB 에서 bigint 라 숫자로 온다. 코드표와 검증은 문자열 기준이므로 여기서 맞춘다.
+function toCheckouts(rows: unknown[] | null): RecentCheckout[] {
+  return ((rows ?? []) as RecentCheckout[]).map((r) => ({
+    ...r,
+    activation: String(r.activation ?? ""),
+    location: String(r.location ?? ""),
+  }));
+}
+
 export async function getRecentCheckouts(limit = 30): Promise<RecentCheckout[]> {
   const { data, error } = await supabaseServer
     .from("meeting")
@@ -52,7 +62,7 @@ export async function getRecentCheckouts(limit = 30): Promise<RecentCheckout[]> 
     .limit(limit);
 
   if (error) throw error;
-  return (data ?? []) as RecentCheckout[];
+  return toCheckouts(data);
 }
 
 export type CheckoutFilter = {
@@ -85,7 +95,7 @@ export async function getCheckoutsPage(params: {
   const { data, error } = await query.range(offset, offset + limit);
 
   if (error) throw error;
-  const rows = (data ?? []) as RecentCheckout[];
+  const rows = toCheckouts(data);
   const hasMore = rows.length > limit;
   return { items: hasMore ? rows.slice(0, limit) : rows, hasMore };
 }
@@ -100,17 +110,20 @@ export async function getAdminPushStatus(): Promise<{ accountId: string; name: s
   if (admins.length === 0) return [];
 
   const adminIds = admins.map((a: any) => a.accountId);
-  const { data: subs } = await supabaseServer
-    .from("push_subscriptions")
-    .select("account_id")
-    .in("account_id", adminIds);
+
+  // 웹 푸시 구독 + Expo(네이티브) 토큰을 한 번씩만 배치 조회 (N+1 없음)
+  const [{ data: subs }, expoTokens] = await Promise.all([
+    supabaseServer.from("push_subscriptions").select("account_id").in("account_id", adminIds),
+    getAdminExpoTokens(),
+  ]);
 
   const subsSet = new Set((subs ?? []).map((s: any) => s.account_id));
+  const expoSet = new Set(expoTokens.map((t) => t.account_id));
 
   return admins.map((a: any) => ({
     accountId: a.accountId,
     name: a.name,
-    hasSub: subsSet.has(a.accountId),
+    hasSub: subsSet.has(a.accountId) || expoSet.has(a.accountId),
   }));
 }
 

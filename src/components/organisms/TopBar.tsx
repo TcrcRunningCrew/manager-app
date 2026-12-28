@@ -21,6 +21,8 @@ export function TopBar({
   className,
 }: TopBarProps) {
   const router = useRouter();
+  // 알림이나 바로가기로 바로 들어오면 돌아갈 기록이 없으므로 홈으로 보낸다.
+  const goBack = () => (window.history.length > 1 ? router.back() : router.push("/"));
 
   return (
     <div
@@ -37,21 +39,21 @@ export function TopBar({
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <div className="t-display" style={{ fontSize: 26 }}>{title}</div>
+        <p className="t-display" style={{ fontSize: 26 }}>{title}</p>
         {subtitle && (
-          <div style={{ fontWeight: 700, fontSize: 18, letterSpacing: "-0.01em" }}>
+          <h1 style={{ fontWeight: 700, fontSize: 18, letterSpacing: "-0.01em" }}>
             {subtitle}
-          </div>
+          </h1>
         )}
       </div>
       {showBack && (
         <button
-          onClick={() => router.back()}
+          onClick={goBack}
           aria-label="뒤로"
           className="ios-button"
           style={{
-            width: 36,
-            height: 36,
+            width: 44,
+            height: 44,
             borderRadius: 999,
             border: 0,
             background: "rgba(0,0,0,0.12)",

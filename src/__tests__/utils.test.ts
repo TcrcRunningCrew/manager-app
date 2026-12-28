@@ -32,3 +32,10 @@ describe("cn", () => {
     expect(cn()).toBe("");
   });
 });
+
+describe("cn 글자 크기 토큰", () => {
+  it("tcrc 글자 크기와 색상을 함께 써도 둘 다 남는다", () => {
+    expect(cn("text-tcrc-body", "text-tcrc-text-secondary")).toBe("text-tcrc-body text-tcrc-text-secondary");
+    expect(cn("text-tcrc-body", "text-tcrc-caption")).toBe("text-tcrc-caption");
+  });
+});

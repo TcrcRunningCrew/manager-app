@@ -5,12 +5,11 @@ import { Temporal } from "temporal-polyfill";
 interface MonthSelectorProps {
   currentMonth: Temporal.PlainYearMonth;
   changeMonth: (increment: number) => void;
+  /** 이번 달처럼 더 넘길 달이 없을 때 */
+  isLatest?: boolean;
 }
 
-export function MonthSelector({ currentMonth, changeMonth }: MonthSelectorProps) {
-  const year = currentMonth.year;
-  const month = String(currentMonth.month).padStart(2, "0");
-
+export function MonthSelector({ currentMonth, changeMonth, isLatest = false }: MonthSelectorProps) {
   return (
     <div style={{ padding: "16px 16px 12px" }}>
       <div
@@ -42,11 +41,12 @@ export function MonthSelector({ currentMonth, changeMonth }: MonthSelectorProps)
             color: "var(--tcrc-text-primary)",
           }}
         >
-          {year}<span style={{ color: "var(--tcrc-text-tertiary)" }}>.</span>{month}
+          {`${currentMonth.year}년 ${currentMonth.month}월`}
         </div>
         <button
           onClick={() => changeMonth(1)}
-          className="icon-btn"
+          disabled={isLatest}
+          className="icon-btn disabled:opacity-30"
           style={{ background: "transparent" }}
           aria-label="다음 달"
         >

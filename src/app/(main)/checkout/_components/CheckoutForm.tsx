@@ -6,31 +6,10 @@ import { useSession } from "next-auth/react";
 import { useForm } from "react-hook-form";
 import { ConfirmDialog } from "@/components/molecules/ConfirmDialog";
 import { todayInKST, formatYMD, currentTimeKST } from "@/lib/time";
-import { checkoutAction, type CheckoutRankingData } from "../actions";
+import { ACTIVITY_OPTIONS, FOUNDER_OPTIONS, LOCATION_OPTIONS } from "@/lib/domain/meeting/constants";
+import { checkoutAction } from "../actions";
+import { type CheckoutRankingData } from "@/lib/services/checkout";
 import { CheckoutSuccessModal } from "./CheckoutSuccessModal";
-
-const ACTIVITY_OPTIONS = [
-  { value: "1", label: "러닝" },
-  { value: "2", label: "등산" },
-  { value: "3", label: "자전거" },
-  { value: "4", label: "기타" },
-];
-
-const LOCATION_OPTIONS = [
-  { value: "1", label: "태평_탄천" },
-  { value: "2", label: "서현_황새울공원" },
-  { value: "3", label: "야탑_탄천종합운동장" },
-  { value: "4", label: "모란_성남종합운동장" },
-  { value: "5", label: "위례" },
-  { value: "6", label: "정자" },
-  { value: "7", label: "판교" },
-  { value: "8", label: "그 외" },
-];
-
-const FOUNDER_OPTIONS = [
-  { value: "false", label: "모임 개설자 X" },
-  { value: "true", label: "모임 개설자 O" },
-];
 
 export default function CheckoutForm() {
   const router = useRouter();
@@ -111,23 +90,23 @@ export default function CheckoutForm() {
     >
       <form onSubmit={handleSubmit(onSubmit)} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0s" }}>
-          <label className="field-label">이름</label>
-          <input className="field-input" type="text" placeholder="홍길동" disabled {...register("username")} />
+          <label className="field-label" htmlFor="username">이름</label>
+          <input id="username" className="field-input" type="text" placeholder="홍길동" disabled {...register("username")} />
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.06s" }}>
-          <label className="field-label">년생</label>
-          <input className="field-input" type="number" placeholder="94" disabled {...register("userAge")} />
+          <label className="field-label" htmlFor="userAge">년생</label>
+          <input id="userAge" className="field-input" type="number" placeholder="94" disabled {...register("userAge")} />
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.12s" }}>
-          <label className="field-label">참여일</label>
-          <input className="field-input" type="date" {...register("participationDate")} />
+          <label className="field-label" htmlFor="participationDate">참여일</label>
+          <input id="participationDate" className="field-input" type="date" {...register("participationDate")} />
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.15s" }}>
-          <label className="field-label">모임 개설 시간</label>
-          <input
+          <label className="field-label" htmlFor="participationTime">모임 개설 시간</label>
+          <input id="participationTime"
             className="field-input"
             type="time"
             step={60}
@@ -136,8 +115,8 @@ export default function CheckoutForm() {
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.18s" }}>
-          <label className="field-label">운동종류</label>
-          <select className="field-select" defaultValue="1" {...register("activation")}>
+          <label className="field-label" htmlFor="activation">운동종류</label>
+          <select id="activation" className="field-select" defaultValue="1" {...register("activation")}>
             {ACTIVITY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
@@ -145,8 +124,8 @@ export default function CheckoutForm() {
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.24s" }}>
-          <label className="field-label">장소</label>
-          <select className="field-select" defaultValue="1" {...register("location")}>
+          <label className="field-label" htmlFor="location">장소</label>
+          <select id="location" className="field-select" defaultValue="1" {...register("location")}>
             {LOCATION_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
@@ -154,8 +133,8 @@ export default function CheckoutForm() {
         </div>
 
         <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.30s" }}>
-          <label className="field-label">개설자 여부</label>
-          <select className="field-select" defaultValue="false" {...register("isFounder")}>
+          <label className="field-label" htmlFor="isFounder">개설자 여부</label>
+          <select id="isFounder" className="field-select" defaultValue="false" {...register("isFounder")}>
             {FOUNDER_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>{o.label}</option>
             ))}
@@ -170,12 +149,12 @@ export default function CheckoutForm() {
             className="btn btn-primary btn-block btn-tall"
             style={{
               background: "var(--tcrc-accent-green)",
-              color: "#fff",
+              color: "#06210F",
               opacity: isSubmitting ? 0.6 : 1,
               cursor: isSubmitting ? "not-allowed" : "pointer",
             }}
           >
-            {isSubmitting ? "처리 중..." : "출석 체크"}
+            {isSubmitting ? "저장하고 있어요" : "출석하기"}
           </button>
         </div>
       </form>

@@ -35,6 +35,8 @@ export function RankingList({
   );
   const [users, setUsers] = useState<RankingUser[]>(initialUsers ?? []);
   const [animKey, setAnimKey] = useState(0);
+  const [loadState, setLoadState] = useState<"ready" | "loading" | "failed">(initialUsers ? "ready" : "loading");
+  const [attempt, setAttempt] = useState(0);
 
   const changeMonth = useCallback((increment: number) => {
     setCurrentMonth((prev) => addMonths(prev, increment));
@@ -42,23 +44,43 @@ export function RankingList({
 
   useEffect(() => {
     const monthStr = formatYM(currentMonth);
-    // 서버가 prefetch 해서 내려준 월과 동일하면 첫 fetch 를 스킵 (cold start 라운드트립 제거).
+    // 서버가 미리 읽어 준 달은 다시 부르지 않는다. 다른 달을 보다 돌아왔을 때도 그 값을 쓴다.
     if (initialMonth && initialUsers && monthStr === initialMonth) {
+      setUsers(initialUsers);
+      setLoadState("ready");
       return;
     }
+    // 달을 빠르게 넘기면 늦게 온 이전 달 응답이 화면을 덮을 수 있어 무시한다.
+    let current = true;
     setUsers([]);
-    fetchRanking(monthStr).then((data) => {
-      setUsers(data);
-      setAnimKey((k) => k + 1);
-    });
-  }, [currentMonth, fetchRanking, initialMonth, initialUsers]);
+    setLoadState("loading");
+    fetchRanking(monthStr)
+      .then((data) => {
+        if (!current) return;
+        setUsers(data);
+        setLoadState("ready");
+        setAnimKey((k) => k + 1);
+      })
+      .catch((e) => {
+        console.error("[ranking] fetch failed", e);
+        if (current) setLoadState("failed");
+      });
+    return () => {
+      current = false;
+    };
+  }, [currentMonth, fetchRanking, initialMonth, initialUsers, attempt]);
 
-  const userName = status === "authenticated" ? session?.user?.name : undefined;
+  const me = status === "authenticated" ? session?.user : undefined;
+  // 이름이 같은 크루원이 있을 수 있어 년생까지 맞춰 본다.
+  const isMe = useCallback(
+    (u: RankingUser) =>
+      !!me?.name && u.name === me.name && (!me.birthYear || String(u.birthYear) === String(me.birthYear)),
+    [me?.name, me?.birthYear],
+  );
   const userRanking = useMemo(() => {
-    if (!userName) return undefined;
-    const idx = users.findIndex((u) => u.name === userName);
+    const idx = users.findIndex(isMe);
     return idx === -1 ? undefined : idx + 1;
-  }, [userName, users]);
+  }, [isMe, users]);
 
   const accentColor = bgColor.includes("yellow")
     ? "var(--tcrc-accent-yellow)"
@@ -73,7 +95,11 @@ export function RankingList({
 
       {/* ── Fixed area: month selector + my rank + table header ── */}
       <div style={{ flexShrink: 0, background: "var(--tcrc-bg-primary)", zIndex: 1 }}>
-        <MonthSelector currentMonth={currentMonth} changeMonth={changeMonth} />
+        <MonthSelector
+          currentMonth={currentMonth}
+          changeMonth={changeMonth}
+          isLatest={formatYM(currentMonth) >= formatYM(currentYearMonthKST())}
+        />
 
         {/* My rank banner */}
         <div style={{ padding: "0 16px 10px" }}>
@@ -118,8 +144,9 @@ export function RankingList({
       </div>
 
       {/* ── Scrollable rows ── */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 32px" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 32px", overscrollBehavior: "contain" }}>
         <div
+          role="list"
           style={{
             background: "var(--tcrc-bg-surface)",
             borderRadius: "0 0 var(--card-radius) var(--card-radius)",
@@ -130,9 +157,10 @@ export function RankingList({
           {users.map((user, index) => {
             const rank = index + 1;
             const medal = rank <= 3;
-            const isMe = status === "authenticated" && session?.user?.name === user.name;
+            const mine = isMe(user);
             return (
               <div
+                role="listitem"
                 key={`${animKey}-${user.name}-${user.birthYear}`}
                 style={{
                   display: "grid",
@@ -140,7 +168,7 @@ export function RankingList({
                   alignItems: "center",
                   padding: "14px 16px",
                   borderBottom: "1px solid var(--tcrc-line-soft)",
-                  background: isMe ? "rgba(200,255,62,0.06)" : "transparent",
+                  background: mine ? "rgba(200,255,62,0.06)" : "transparent",
                   animation: "slide-up 0.3s ease-out both",
                   animationDelay: `${Math.min(index * 0.055, 0.44)}s`,
                 }}
@@ -181,8 +209,17 @@ export function RankingList({
           })}
 
           {users.length === 0 && (
-            <div style={{ padding: "32px 0", textAlign: "center", color: "var(--tcrc-text-tertiary)", fontSize: 14 }}>
-              데이터가 없습니다
+            <div role="status" style={{ padding: "32px 16px", textAlign: "center", color: "var(--tcrc-text-tertiary)", fontSize: 14 }}>
+              {loadState === "loading" && "불러오고 있어요"}
+              {loadState === "ready" && "이 달에는 아직 출석 기록이 없어요"}
+              {loadState === "failed" && (
+                <>
+                  랭킹을 불러오지 못했어요
+                  <button type="button" onClick={() => setAttempt((n) => n + 1)} className="btn btn-ghost btn-block" style={{ marginTop: 12 }}>
+                    다시 불러오기
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>

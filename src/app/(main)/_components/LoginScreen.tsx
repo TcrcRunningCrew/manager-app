@@ -2,6 +2,7 @@
 
 interface LoginScreenProps {
   onLogin: () => void;
+  pending?: boolean;
 }
 
 // 12개씩 반복된 콘텐츠를 두 번 렌더링 → seamless-marquee가 -50% 이동하여 끊김 없이 루프
@@ -39,7 +40,7 @@ function RunRow({ direction = "left", speed = 14 }: { direction?: "left" | "righ
   );
 }
 
-export function LoginScreen({ onLogin }: LoginScreenProps) {
+export function LoginScreen({ onLogin, pending = false }: LoginScreenProps) {
   return (
     <div
       style={{
@@ -52,19 +53,19 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       }}
     >
       {/* 상단 — 크루 이름 */}
-      <div style={{ padding: "60px 24px 0", position: "relative", zIndex: 2 }}>
+      <div style={{ padding: "calc(60px + env(safe-area-inset-top)) 24px 0", position: "relative", zIndex: 2 }}>
         <div
           className="t-mono"
           style={{ color: "var(--tcrc-text-tertiary)", fontSize: 11, letterSpacing: "0.08em" }}
         >
           RUNNING CREW · SEONGNAM
         </div>
-        <div
+        <h1
           className="t-display"
           style={{ fontSize: 56, color: "#fff", marginTop: 10, lineHeight: 0.92 }}
         >
           T.C.R.C
-        </div>
+        </h1>
         <div
           style={{
             fontWeight: 700,
@@ -77,8 +78,8 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         </div>
       </div>
 
-      {/* 중단 — 대각선 마퀴 밴드 2개 */}
-      <div style={{ flex: 1, position: "relative", overflow: "hidden" }}>
+      {/* 중단 — 대각선 마퀴 밴드 2개 (장식) */}
+      <div aria-hidden style={{ flex: 1, position: "relative", overflow: "hidden" }}>
         {/* 밴드 1 — 왼쪽으로 / -10도 */}
         <div
           style={{
@@ -117,9 +118,11 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
       </div>
 
       {/* 하단 — 카카오 로그인 버튼 */}
-      <div style={{ padding: "0 20px 40px", position: "relative", zIndex: 2 }}>
+      <div style={{ padding: "0 20px calc(40px + env(safe-area-inset-bottom))", position: "relative", zIndex: 2 }}>
         <button
           onClick={onLogin}
+          disabled={pending}
+          aria-busy={pending}
           className="ios-button"
           style={{
             width: "100%",
@@ -145,7 +148,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
               fill="#000"
             />
           </svg>
-          카카오로 시작하기
+          {pending ? "카카오로 이동하고 있어요" : "카카오로 시작하기"}
         </button>
       </div>
     </div>

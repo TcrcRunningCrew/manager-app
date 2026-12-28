@@ -3,31 +3,13 @@
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import type { RecentCheckout, CheckoutFilter } from "@/lib/domain/admin/queries";
+import { ChevronRight } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { shortDate, weekdayKo } from "@/lib/time";
+import { activityLabel, locationLabel } from "@/lib/domain/meeting/constants";
+import { Avatar } from "../../_components/parts";
 import { EditMeetingDialog } from "./EditMeetingDialog";
 import { fetchMoreCheckoutsAction } from "../actions";
-
-const ACTIVATION_MAP: Record<string, string> = {
-  "1": "러닝",
-  "2": "등산",
-  "3": "자전거",
-  "4": "기타",
-};
-const LOCATION_MAP: Record<string, string> = {
-  "1": "태평_탄천",
-  "2": "서현_황새울공원",
-  "3": "야탑_탄천종합운동장",
-  "4": "모란_성남종합운동장",
-  "5": "위례",
-  "6": "정자",
-  "7": "판교",
-  "8": "그 외",
-};
-const ACTIVITY_EMOJI: Record<string, string> = {
-  "1": "🏃",
-  "2": "🏔️",
-  "3": "🚴",
-  "4": "💪",
-};
 
 interface Props {
   initialItems: RecentCheckout[];
@@ -51,7 +33,7 @@ export function AdminActivityList({
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<RecentCheckout | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [filtering, startTransition] = useTransition();
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
   // searchParams 또는 initial 데이터가 바뀌면 (라우터 변경) 동기화
@@ -90,7 +72,7 @@ export function AdminActivityList({
   // IntersectionObserver로 sentinel 감지
   useEffect(() => {
     const node = sentinelRef.current;
-    if (!node || !hasMore) return;
+    if (!node || !hasMore || error) return;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting) handleLoadMore();
@@ -99,7 +81,7 @@ export function AdminActivityList({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [hasMore, handleLoadMore]);
+  }, [hasMore, error, handleLoadMore]);
 
   const applyFilter = (from: string, to: string) => {
     const params = new URLSearchParams(searchParams?.toString() ?? "");
@@ -109,13 +91,13 @@ export function AdminActivityList({
     else params.delete("to");
     const qs = params.toString();
     startTransition(() => {
-      router.push(qs ? `${pathname}?${qs}` : pathname);
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     });
   };
 
   const resetFilter = () => {
     startTransition(() => {
-      router.push(pathname);
+      router.replace(pathname, { scroll: false });
     });
   };
 
@@ -123,202 +105,90 @@ export function AdminActivityList({
   const toValue = initialFilter.to ?? "";
   const hasFilter = !!fromValue || !!toValue;
 
+  const dateInput =
+    "h-11 min-w-0 flex-1 bg-transparent px-1 text-[16px] text-tcrc-text-primary focus:outline-none";
+
   return (
     <>
-      <div
-        style={{
-          position: "sticky",
-          top: "calc(56px + env(safe-area-inset-top))",
-          zIndex: 10,
-          background: "var(--tcrc-bg-primary)",
-          paddingBottom: 10,
-          marginBottom: 4,
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            gap: 8,
-            alignItems: "center",
-            background: "var(--tcrc-bg-surface)",
-            border: "1px solid var(--tcrc-line)",
-            borderRadius: 10,
-            padding: "8px 10px",
-          }}
-        >
+      <div className="sticky top-[var(--admin-header-h)] z-10 -mt-4 bg-tcrc-bg-primary pb-3 pt-4">
+        <div className="flex items-center gap-1 rounded-tcrc-lg border border-tcrc-line bg-tcrc-bg-surface px-2 focus-within:border-tcrc-accent md:max-w-md">
           <input
             type="date"
-            value={fromValue}
-            onChange={(e) => applyFilter(e.target.value, toValue)}
             aria-label="시작일"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: "none",
-              background: "transparent",
-              color: "var(--tcrc-text-primary)",
-              fontSize: 13,
-              outline: "none",
-            }}
+            value={fromValue}
+            max={toValue || undefined}
+            onChange={(e) => applyFilter(e.target.value, toValue)}
+            className={dateInput}
           />
-          <span style={{ color: "var(--tcrc-text-tertiary)", fontSize: 12 }}>~</span>
+          <span aria-hidden className="text-tcrc-text-tertiary">~</span>
           <input
             type="date"
-            value={toValue}
-            onChange={(e) => applyFilter(fromValue, e.target.value)}
             aria-label="종료일"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              border: "none",
-              background: "transparent",
-              color: "var(--tcrc-text-primary)",
-              fontSize: 13,
-              outline: "none",
-            }}
+            value={toValue}
+            min={fromValue || undefined}
+            onChange={(e) => applyFilter(fromValue, e.target.value)}
+            className={dateInput}
           />
           {hasFilter && (
             <button
               type="button"
               onClick={resetFilter}
-              aria-label="필터 초기화"
-              style={{
-                border: "none",
-                background: "var(--tcrc-bg-muted)",
-                borderRadius: 6,
-                padding: "4px 8px",
-                fontSize: 11,
-                color: "var(--tcrc-text-secondary)",
-                cursor: "pointer",
-              }}
+              className="h-9 shrink-0 rounded-tcrc-md bg-tcrc-bg-muted px-3 text-tcrc-caption font-semibold active:opacity-60"
             >
-              초기화
+              전체 보기
             </button>
           )}
-        </div>
-        <div style={{ fontSize: 11, color: "var(--tcrc-text-tertiary)", marginTop: 6, paddingLeft: 4 }}>
-          {hasFilter
-            ? `${fromValue || "처음"} ~ ${toValue || "오늘"} · ${items.length}건${hasMore ? "+" : ""} 로드`
-            : `${items.length}건${hasMore ? "+" : ""} 로드`}
         </div>
       </div>
 
       {items.length === 0 ? (
-        <div
-          style={{
-            padding: "40px 16px",
-            textAlign: "center",
-            color: "var(--tcrc-text-tertiary)",
-            fontSize: 14,
-          }}
-        >
-          {hasFilter ? "선택한 기간에 출석 기록이 없습니다." : "출석 기록이 없습니다."}
-        </div>
+        <p className="py-10 text-center text-tcrc-body text-tcrc-text-tertiary">
+          {hasFilter ? "이 기간에는 출석 기록이 없어요" : "첫 출석을 기다리고 있어요"}
+        </p>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+        <ul className={cn("grid gap-2 transition-opacity md:grid-cols-2", filtering && "opacity-50")}>
           {items.map((item) => (
-            <button
-              key={String(item._id)}
-              type="button"
-              onClick={() => setEditing(item)}
-              style={{
-                background: "var(--tcrc-bg-surface)",
-                border: "1px solid var(--tcrc-line)",
-                borderRadius: 10,
-                padding: "11px 14px",
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                textAlign: "left",
-                cursor: "pointer",
-                color: "inherit",
-                width: "100%",
-                font: "inherit",
-              }}
-              aria-label={`${item.name} ${item.meeting_date} 수정`}
-            >
-              <div style={{ fontSize: 20, flexShrink: 0 }}>
-                {ACTIVITY_EMOJI[item.activation] ?? "🏃"}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <span style={{ color: "var(--tcrc-text-primary)", fontWeight: 700, fontSize: 14 }}>
-                    {item.name}
+            <li key={String(item._id)}>
+              <button
+                type="button"
+                onClick={() => setEditing(item)}
+                className="flex w-full items-center gap-3 rounded-tcrc-xl border border-tcrc-border-subtle bg-tcrc-bg-surface p-4 text-left active:opacity-60"
+              >
+                <Avatar name={item.name ?? ""} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-tcrc-body font-semibold">
+                    <span className="truncate">{item.name}</span>
+                    <span className="shrink-0 font-normal text-tcrc-text-tertiary">{item.birthYear}년생</span>
+                    {item.founder && (
+                      <span className="shrink-0 rounded-tcrc-full bg-tcrc-bg-muted px-2 py-0.5 text-tcrc-label text-tcrc-accent">
+                        개설자
+                      </span>
+                    )}
                   </span>
-                  <span style={{ color: "var(--tcrc-text-tertiary)", fontSize: 12 }}>
-                    {item.birthYear}년생
+                  <span className="mt-0.5 block truncate text-tcrc-caption text-tcrc-text-tertiary">
+                    {shortDate(item.meeting_date)} {weekdayKo(item.meeting_date)}
+                    {item.meeting_time ? ` ${item.meeting_time}` : ""} · {locationLabel(item.location)} ·{" "}
+                    {activityLabel(item.activation)}
                   </span>
-                  {item.founder && (
-                    <span
-                      style={{
-                        background: "rgba(200,255,62,0.15)",
-                        color: "#C8FF3E",
-                        fontSize: 10,
-                        fontWeight: 700,
-                        padding: "1px 6px",
-                        borderRadius: 100,
-                      }}
-                    >
-                      개설자
-                    </span>
-                  )}
-                </div>
-                <div style={{ color: "var(--tcrc-text-tertiary)", fontSize: 12, marginTop: 2 }}>
-                  {item.meeting_date}
-                  {item.meeting_time ? ` ${item.meeting_time}` : ""} ·{" "}
-                  {LOCATION_MAP[item.location] ?? item.location} ·{" "}
-                  {ACTIVATION_MAP[item.activation] ?? item.activation}
-                </div>
-              </div>
-              <div style={{ color: "var(--tcrc-text-tertiary)", fontSize: 13, lineHeight: 1 }}>›</div>
-            </button>
+                </span>
+                <ChevronRight size={16} aria-hidden className="shrink-0 text-tcrc-text-tertiary" />
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      {hasMore && (
-        <div ref={sentinelRef} style={{ padding: "16px 0", textAlign: "center" }}>
-          <span style={{ fontSize: 12, color: "var(--tcrc-text-tertiary)" }}>
-            {loading ? "불러오는 중..." : "스크롤하면 더 보기"}
-          </span>
-        </div>
-      )}
-
-      {!hasMore && items.length > pageSize && (
-        <div style={{ padding: "16px 0", textAlign: "center" }}>
-          <span style={{ fontSize: 11, color: "var(--tcrc-text-tertiary)" }}>· 끝 ·</span>
+      {hasMore && !error && (
+        <div ref={sentinelRef} role="status" className="py-4 text-center text-tcrc-caption text-tcrc-text-tertiary">
+          더 불러오고 있어요
         </div>
       )}
 
       {error && (
-        <div
-          style={{
-            marginTop: 12,
-            padding: "10px 12px",
-            background: "rgba(255,92,77,0.1)",
-            border: "1px solid rgba(255,92,77,0.3)",
-            borderRadius: 8,
-            color: "var(--tcrc-accent-red)",
-            fontSize: 13,
-            textAlign: "center",
-          }}
-        >
+        <div role="alert" className="mt-3 flex items-center justify-center gap-3 text-tcrc-body text-tcrc-text-secondary">
           {error}
-          <button
-            type="button"
-            onClick={handleLoadMore}
-            style={{
-              marginLeft: 10,
-              border: "none",
-              background: "transparent",
-              color: "var(--tcrc-accent-red)",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              textDecoration: "underline",
-            }}
-          >
-            재시도
+          <button type="button" onClick={handleLoadMore} className="h-10 rounded-tcrc-md bg-tcrc-bg-muted px-3 font-semibold">
+            다시 불러오기
           </button>
         </div>
       )}

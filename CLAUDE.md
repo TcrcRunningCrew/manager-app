@@ -21,6 +21,10 @@ src/
 │   │   │   ├── actions.ts        # Server Actions
 │   │   │   └── _components/
 │   │   ├── checkout-qr/page.tsx
+│   │   ├── admin/                # 운영 (isAdmin 만)
+│   │   │   ├── page.tsx          # 월별 개요 대시보드
+│   │   │   ├── activity/ users/ report/ push/
+│   │   │   └── _components/      # 운영 화면 공용 조각
 │   │   └── ranking/
 │   │       ├── page.tsx          # 종합 랭킹
 │   │       ├── actions.ts        # Shared ranking server actions
@@ -30,13 +34,18 @@ src/
 │   └── api/                      # API routes (minimal)
 │       ├── auth/[...nextauth]/route.ts
 │       ├── slack/route.ts
-│       └── admin/qr-check/route.ts
+│       ├── admin/export/route.ts # 엑셀 내려받기 (파일 응답이라 라우트)
+│       ├── push/                 # 웹 푸시 구독
+│       └── mobile/               # Expo 앱용 REST API
 │
 ├── lib/
 │   ├── utils.ts                  # cn() utility
 │   ├── supabase/
-│   │   ├── server.ts             # Server-only Supabase client
-│   │   └── client.ts             # Browser Supabase client (rare usage)
+│   │   └── server.ts             # Server-only Supabase client
+│   ├── services/                 # 웹 액션과 모바일 API 가 함께 쓰는 흐름 (캐시 무효화 · 알림 포함)
+│   ├── auth/viewer.ts            # 요청당 한 번만 조회하는 세션 · 권한
+│   ├── push/browser.ts           # 브라우저 푸시 구독
+│   ├── time/                     # 날짜 계산 (Temporal, KST)
 │   └── domain/                   # Pure business logic (BFF core)
 │       ├── user/
 │       │   ├── queries.ts        # Read operations
@@ -50,9 +59,8 @@ src/
 ├── components/                   # Atomic Design
 │   ├── atoms/                    # Basic elements (Button, InputField, Card, SelectField)
 │   ├── molecules/                # Composed (RankingCard, MonthSelector, ConfirmDialog)
-│   ├── organisms/                # Complex sections (PageHeader, RankingList)
-│   ├── providers/                # Context providers (SessionProvider)
-│   └── icons/                    # Icon components
+│   ├── organisms/                # Complex sections (PageHeader, RankingList, BottomTabBar, AdminPage)
+│   └── providers/                # Context providers (SessionProvider, AppLifecycle)
 │
 ├── types/                        # TypeScript declarations
 │   ├── next-auth.d.ts
@@ -87,6 +95,8 @@ src/
 - Use `sticky top-0` for headers, NEVER `fixed` (breaks inside scroll container)
 - Pages structure: `<div className="flex flex-col min-h-screen bg-tcrc-bg-primary">`
 - PageHeader is an organism, not duplicated per page
+- 확대를 막지 않는다. 입력칸은 16px 이상으로 두어 iOS 자동 확대를 피한다
+- 운영 화면은 `AdminPage` 로 감싼다. 768px 부터 휴대폰 틀을 벗어나 넓게 쓴다
 
 ### 5. Design Tokens
 - Use `tcrc-*` CSS variables and Tailwind classes (e.g., `bg-tcrc-bg-primary`, `text-tcrc-text-secondary`)

@@ -1,44 +1,38 @@
-http://localhost:3000/api/auth/signin
+# T.C.R.C Manager
 
-https://velog.io/@leejpsd/NextAuth.js-%EB%A5%BC-%EC%9D%B4%EC%9A%A9%ED%95%9C-%EC%9E%90%EC%B2%B4-%EB%A1%9C%EA%B7%B8%EC%9D%B8-%EA%B5%AC%ED%98%84
+러닝크루 T.C.R.C 의 출석 · 랭킹 · 운영 앱. Next.js 14(App Router) PWA 이고, `mobile/` 의 Expo 앱이 `src/app/api/mobile` 을 함께 쓴다.
 
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
-
-## Getting Started
-
-First, run the development server:
+## 실행
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npx vitest run     # 테스트
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local` 에 `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, 카카오 로그인 키, Supabase 주소와 키, VAPID 키가 있어야 한다. 서버는 `SUPABASE_SERVICE_ROLE_KEY` 를 쓰고, 없으면 anon 키로 동작한다.
 
-You can start editing the page by modifying `pages/index.tsx`. The page auto-updates as you edit the file.
+## 운영 화면 (`user.isAdmin = true`)
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.ts`.
+| 경로 | 하는 일 |
+|---|---|
+| `/admin` | 월별 개요. 이번 달은 지난달 같은 날짜까지와 비교 |
+| `/admin/activity` | 출석 기록 찾기 · 고치기 · 지우기 |
+| `/admin/users` | 크루원 찾기, 운영진 · 활성 전환, 대신 출석 |
+| `/admin/report` | 최대 1년 조회, 엑셀(xlsx) 내려받기 |
+| `/admin/push` | 출석 알림 켜기 · 시험 알림 |
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+모임은 따로 저장하지 않는다. **같은 날 · 장소 · 운동**의 출석을 한 모임으로 묶어 센다(`src/lib/domain/admin/dashboard.ts`).
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+## 문서
 
-## Learn More
+- 개발 규칙: [CLAUDE.md](CLAUDE.md)
+- 푸시 알림 · PWA 설정: [SETUP_PUSH.md](SETUP_PUSH.md)
+- 모바일 API: [docs/mobile-api.md](docs/mobile-api.md)
 
-To learn more about Next.js, take a look at the following resources:
+## 참고
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+http://localhost:3000/api/auth/signin
+https://velog.io/@leejpsd/NextAuth.js-%EB%A5%BC-%EC%9D%B4%EC%9A%A9%ED%95%9C-%EC%9E%90%EC%B2%B4-%EB%A1%9C%EA%B7%B8%EC%9D%B8-%EA%B5%AC%ED%98%84

@@ -10,7 +10,7 @@ export default function SignupPage() {
         accent="var(--tcrc-accent-green)"
         textColor="#06210F"
       />
-      <div style={{ flex: 1, overflowY: "auto", padding: 20 }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "20px 20px calc(20px + env(safe-area-inset-bottom))" }}>
         <SignupForm />
       </div>
     </div>
