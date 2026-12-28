@@ -19,11 +19,10 @@ const config = {
     },
     extend: {
       fontFamily: {
-        display: ['"Anton"', '"Bebas Neue"', '"Pretendard"', 'sans-serif'],
-        body: ['"Pretendard"', '"Inter"', '-apple-system', 'BlinkMacSystemFont', '"Apple SD Gothic Neo"', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', '"SF Mono"', 'Menlo', 'monospace'],
+        display: ['var(--font-display)'],
+        body: ['var(--font-body)'],
+        mono: ['var(--font-mono)'],
         sans: [
-          '"Pretendard"',
           "-apple-system",
           "BlinkMacSystemFont",
           "'Apple SD Gothic Neo'",
@@ -101,6 +100,11 @@ const config = {
           },
           divider: "var(--tcrc-divider)",
           line:    "var(--tcrc-line)",
+          ramp: {
+            1: "var(--tcrc-ramp-1)",
+            2: "var(--tcrc-ramp-2)",
+            3: "var(--tcrc-ramp-3)",
+          },
         },
       },
       fontSize: {

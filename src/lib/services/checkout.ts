@@ -1,7 +1,9 @@
 import { revalidateTag } from "next/cache";
 import { findUserByAccountId } from "@/lib/domain/user/queries";
+import { ALREADY_CHECKED_IN, ALLOWED_ACTIVATION, ALLOWED_LOCATION, locationLabel } from "@/lib/domain/meeting/constants";
 import { insertMeeting } from "@/lib/domain/meeting/mutations";
 import { sendDiscordNotification } from "@/lib/domain/discord/notifications";
+import { runInBackground } from "@/lib/background";
 import { sendPushToAdmins } from "@/lib/push/vapid";
 import {
   getParticipationByDateRange,
@@ -42,20 +44,6 @@ function getCurrentMonthRange() {
   return monthRangeFromYM(formatYM(currentYearMonthKST()));
 }
 
-export const ALLOWED_ACTIVATION = new Set(["1", "2", "3", "4"]);
-export const ALLOWED_LOCATION = new Set(["1", "2", "3", "4", "5", "6", "7", "8"]);
-
-export const LOCATION_MAP: Record<string, string> = {
-  "1": "태평_탄천",
-  "2": "서현_황새울공원",
-  "3": "야탑_탄천종합운동장",
-  "4": "모란_성남종합운동장",
-  "5": "위례",
-  "6": "정자",
-  "7": "판교",
-  "8": "그 외",
-};
-
 /**
  * 본인 출석체크. accountId / fallback 프로필은 호출자가 인증 후 넘긴다.
  */
@@ -69,16 +57,16 @@ export async function checkout(
     const isFounder = params.isFounder === true || params.isFounder === "true";
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(participationDate)) {
-      return { success: false, message: "참여일 형식이 올바르지 않습니다." };
+      return { success: false, message: "참여일을 다시 골라 주세요." };
     }
     if (!/^\d{2}:\d{2}$/.test(participationTime)) {
-      return { success: false, message: "모임 개설 시간 형식이 올바르지 않습니다." };
+      return { success: false, message: "모임 개설 시간을 다시 골라 주세요." };
     }
     if (!ALLOWED_ACTIVATION.has(activation)) {
-      return { success: false, message: "운동 종류가 올바르지 않습니다." };
+      return { success: false, message: "운동 종류를 다시 골라 주세요." };
     }
     if (!ALLOWED_LOCATION.has(location)) {
-      return { success: false, message: "장소가 올바르지 않습니다." };
+      return { success: false, message: "장소를 다시 골라 주세요." };
     }
 
     const userId = accountId;
@@ -94,7 +82,7 @@ export async function checkout(
     ]);
 
     if (!data || data.length === 0) {
-      return { success: false, message: "회원이 아닙니다. 회원가입 바랍니다" };
+      return { success: false, message: "아직 가입 전이에요. 가입하면 출석할 수 있어요." };
     }
 
     const dbUser = data[0] as {
@@ -107,7 +95,7 @@ export async function checkout(
     const userAge = String(dbUser.birthYear ?? fallbackProfile?.birthYear ?? "");
 
     if (alreadyChecked) {
-      return { success: false, message: "이미 출석체크가 완료된 항목입니다." };
+      return { success: false, message: ALREADY_CHECKED_IN };
     }
 
     const result = await insertMeeting({
@@ -129,24 +117,20 @@ export async function checkout(
     // 캐시된 랭킹 쿼리(domain/meeting/queries.ts)를 무효화해 다음 진입 시 최신 데이터로 갱신.
     revalidateTag(MEETING_CACHE_TAG);
 
-    // Discord 알림과 운영진 푸시는 모두 비치명적 부수효과.
-    // 응답 critical path 에서 분리해 fire-and-forget 으로 발사.
-    void sendDiscordNotification(
-      `출석/${participationDate}/${username}/${userAge}/${userEmail}/activation: ${activation}/location:${location}/founder: ${isFounder}`,
-    ).catch((e) => console.error("[checkout] discord notification failed:", e));
-
-    {
-      const { month, day, hour, minute } = kstNotificationFromDateTime(
-        participationDate,
-        participationTime,
-      );
-      const locationLabel = LOCATION_MAP[location] ?? location;
-      void sendPushToAdmins({
-        title: "🏃 출석 알림",
-        body: `${username}님이 ${locationLabel}에서 ${month}월 ${day}일 ${hour}:${minute} 출석했습니다`,
-        url: "/admin",
-      }).catch((e) => console.error("[checkout] push notification failed:", e));
-    }
+    // Discord 알림과 운영진 푸시는 실패해도 출석에는 영향이 없다. 응답을 먼저 보내고 이어서 처리한다.
+    runInBackground("checkout/discord", () =>
+      sendDiscordNotification(
+        `출석/${participationDate}/${username}/${userAge}/${userEmail}/activation: ${activation}/location:${location}/founder: ${isFounder}`,
+      ),
+    );
+    runInBackground("checkout/push", () => {
+      const { month, day, hour, minute } = kstNotificationFromDateTime(participationDate, participationTime);
+      return sendPushToAdmins({
+        title: `${username}님이 출석했어요`,
+        body: `${month}월 ${day}일 ${hour}:${minute} · ${locationLabel(location)}`,
+        url: `/admin/activity?from=${participationDate}&to=${participationDate}`,
+      });
+    });
 
     let rankingData: CheckoutRankingData = {
       monthlyCount: 0,
@@ -200,6 +184,6 @@ export async function checkout(
     return { success: true, message: "출석 완료", rankingData };
   } catch (e) {
     console.error("[checkout] unexpected error:", e);
-    return { success: false, message: "출석체크 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요." };
+    return { success: false, message: "출석을 저장하지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }

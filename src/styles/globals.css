@@ -19,17 +19,22 @@
     /* Text */
     --tcrc-text-primary:   #F4F6F8;
     --tcrc-text-secondary: #B8BFC9;
-    --tcrc-text-tertiary:  #6B7480;
+    --tcrc-text-tertiary:  #8D97A5; /* surface 위에서 4.5:1 이상 */
     --tcrc-text-inverted:  #0B0D10;
 
     /* Accent palette */
     --tcrc-accent:         #C8FF3E;
     --tcrc-accent-hover:   #A6E024;
     --tcrc-accent-yellow:  #FFD23F;
-    --tcrc-accent-blue:    #4F8BFF;
+    --tcrc-accent-blue:    #2F6BEB; /* 흰 글자와 4.5:1 이상 */
     --tcrc-accent-green:   #2FCB6F;
     --tcrc-accent-red:     #FF5C4D;
     --tcrc-accent-lime:    #C8FF3E;
+
+    /* 순서가 있는 값(많음 → 적음)에 쓰는 단계색. 한 색상에서 밝기만 다르다 */
+    --tcrc-ramp-1: #C8FF3E;
+    --tcrc-ramp-2: #8DB536;
+    --tcrc-ramp-3: #5E7430;
 
     /* Semantic */
     --tcrc-status-success: #2FCB6F;
@@ -66,9 +71,9 @@
     --sh-pop:  0 20px 50px -16px rgba(0,0,0,0.8);
 
     /* Typography */
-    --font-display: "Anton", "Bebas Neue", "Pretendard", sans-serif;
-    --font-body:    "Do Hyeon", "Pretendard", "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
-    --font-mono:    "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-display: var(--font-anton), var(--font-do-hyeon), "Apple SD Gothic Neo", sans-serif;
+    --font-body:    var(--font-do-hyeon), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    --font-mono:    var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
 
     /* shadcn/ui compat */
     --background: 225 20% 6%;
@@ -100,11 +105,26 @@
 
 @layer base {
   * { @apply border-border; box-sizing: border-box; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* 두 번 탭 확대와 탭 지연을 없앤다. 손가락 두 개로 확대하는 것은 그대로 된다 */
+    touch-action: manipulation;
+    /* 날짜 선택기 같은 기본 UI 도 어둡게 */
+    color-scheme: dark;
+    background: var(--tcrc-bg-primary);
+  }
+  /* iOS 는 16px 보다 작은 입력칸을 누르면 화면을 확대한다 */
+  input, select, textarea { font-size: 16px; }
+  :focus-visible { outline: 2px solid var(--tcrc-accent); outline-offset: 2px; }
   body {
     font-family: var(--font-body);
     color: var(--tcrc-text-primary);
     background: var(--tcrc-bg-primary);
     -webkit-font-smoothing: antialiased;
+    /* 한글은 낱말 단위로 줄을 바꾼다 */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
     text-rendering: optimizeLegibility;
     @apply bg-background text-foreground;
   }
@@ -126,6 +146,77 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
+}
+
+/* 하단 탭 — .main-content 의 형제라 스크롤과 함께 움직이지 않는다 */
+.tab-bar {
+  display: flex;
+  flex-shrink: 0;
+  background: var(--tcrc-bg-inset);
+  border-top: 1px solid var(--tcrc-line);
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* =========================================================
+   운영 화면
+   ========================================================= */
+.admin-shell {
+  /* 헤더 높이. 목록의 sticky 검색/필터가 이 값에 맞춰 붙는다 */
+  --admin-header-h: calc(104px + env(safe-area-inset-top));
+  /* 숫자와 표가 많은 화면이라 굵기 단계가 있는 본문 글꼴을 쓴다 */
+  --font-body: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-family: var(--font-body);
+  min-height: 100%;
+  background: var(--tcrc-bg-primary);
+  color: var(--tcrc-text-primary);
+}
+
+/* 화면 전체를 덮는 창. 넓은 화면에서는 폰 틀 크기에 맞춘다 */
+.phone-dialog {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+.phone-dialog::backdrop {
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .phone-dialog {
+    width: 390px;
+    height: 844px;
+    max-height: 100dvh;
+    border-radius: 44px;
+  }
+}
+
+/* 바텀시트 (native <dialog>) */
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100dvh - env(safe-area-inset-top) - 24px);
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--tcrc-bg-surface);
+  color: var(--tcrc-text-primary);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet[open] { animation: sheet-in 0.32s cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet::backdrop { background: rgba(0,0,0,0.6); animation: fade-in 0.2s ease-out; }
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
 }
 
 /* =========================================================
@@ -448,27 +539,6 @@
 .hw-accelerated { transform: translateZ(0); will-change: transform; }
 
 /* =========================================================
-   Spinner (legacy)
-   ========================================================= */
-.spinner-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background-color: rgba(0,0,0,0.5);
-  z-index: 9999;
-}
-.spinner {
-  border: 4px solid rgba(255,255,255,0.3);
-  border-top: 4px solid #ffffff;
-  border-radius: 50%;
-  width: 40px; height: 40px;
-  animation: spin 1s linear infinite;
-}
-
-/* =========================================================
    Hide scrollbars — app-like feel
    ========================================================= */
 * {
@@ -513,5 +583,35 @@ input, textarea, [contenteditable] {
       0 0 0 1px rgba(255,255,255,0.04) inset,
       0 40px 120px -30px rgba(0,0,0,0.9),
       0 0 60px -10px rgba(200,255,62,0.04);
+  }
+}
+
+/* 운영 화면은 폰 목업을 벗어나 화면 전체를 쓴다 */
+@media (min-width: 768px) {
+  .mobile-viewport:has(.admin-shell) {
+    width: 100%;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+@media (min-width: 1024px) {
+  .mobile-viewport:has(.admin-shell) .tab-bar { display: none; }
+  .admin-shell {
+    --admin-header-h: 64px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+  /* 마우스로 쓰는 넓은 화면에서는 이름이나 숫자를 복사할 수 있게 한다 */
+  .admin-shell { user-select: text; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -1,5 +1,6 @@
 import { findUserByAccountId } from "@/lib/domain/user/queries";
 import { createUser, updateUserInfo } from "@/lib/domain/user/mutations";
+import { runInBackground } from "@/lib/background";
 import { sendDiscordNotification } from "@/lib/domain/discord/notifications";
 
 const NAME_RE = /^[^\x00-\x1f\x7f]{2,5}$/;
@@ -62,9 +63,11 @@ export async function signup(accountId: string, params: SignupParams): Promise<S
   }
 
   // Discord 알림은 부수효과. 응답을 막지 않음.
-  void sendDiscordNotification(
-    `회원${mode === "create" ? "등록" : "수정"}/${sanitizeForDiscord(name, 50)}/${birthYear}/${sanitizeForDiscord(email, 254)}`,
-  ).catch((err) => console.error("[signup] discord notification failed (non-fatal)", err));
+  runInBackground("signup/discord", () =>
+    sendDiscordNotification(
+      `회원${mode === "create" ? "등록" : "수정"}/${sanitizeForDiscord(name, 50)}/${birthYear}/${sanitizeForDiscord(email, 254)}`,
+    ),
+  );
 
   return { success: true, mode, name, birthYear, email };
 }
@@ -77,7 +80,7 @@ export async function reportSignupError(
   const message = sanitizeForDiscord(payload.message ?? "", 500);
   const userAgent = sanitizeForDiscord(payload.userAgent ?? "", 200);
 
-  void sendDiscordNotification(
-    `[signup-error] account=${accountId} stage=${stage} ua=${userAgent} msg=${message}`,
-  ).catch((err) => console.error("[signup] reportSignupError discord failed", err));
+  runInBackground("signup/report-error", () =>
+    sendDiscordNotification(`[signup-error] account=${accountId} stage=${stage} ua=${userAgent} msg=${message}`),
+  );
 }

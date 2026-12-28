@@ -7,6 +7,29 @@ export function GET(
   _req: NextRequest,
   { params }: { params: { size: string } }
 ) {
+  // 안드로이드 상태 표시줄은 아이콘의 투명도만 쓴다. 배경이 있으면 회색 네모로 보인다.
+  if (params.size === "badge") {
+    return new ImageResponse(
+      (
+        <div
+          style={{
+            width: 96,
+            height: 96,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#fff",
+            fontSize: 88,
+            fontWeight: 900,
+          }}
+        >
+          T
+        </div>
+      ),
+      { width: 96, height: 96 }
+    );
+  }
+
   const size = params.size === "512" ? 512 : 192;
   const fontSize = size === 512 ? 140 : 52;
   const subFontSize = size === 512 ? 56 : 20;

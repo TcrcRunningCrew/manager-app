@@ -10,7 +10,7 @@ export async function checkoutAction(
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user?.id) {
-      return { success: false, message: "로그인이 필요합니다." };
+      return { success: false, message: "로그인하면 출석할 수 있어요." };
     }
 
     return await checkout(session.user.id, params, {
@@ -20,6 +20,6 @@ export async function checkoutAction(
     });
   } catch (e) {
     console.error("[checkout] unexpected error:", e);
-    return { success: false, message: "출석체크 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요." };
+    return { success: false, message: "출석을 저장하지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }

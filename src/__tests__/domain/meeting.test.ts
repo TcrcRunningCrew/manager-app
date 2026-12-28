@@ -57,7 +57,7 @@ describe("getMeetingsByDateRange", () => {
       { name: "홍길동", birthYear: 1990, founder: false },
       { name: "김철수", birthYear: 1985, founder: true },
     ];
-    mockFrom.mockReturnValue(createChain(meetings) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(meetings) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await getMeetingsByDateRange("2025-01-01", "2025-01-31");
 
@@ -66,14 +66,14 @@ describe("getMeetingsByDateRange", () => {
   });
 
   it("데이터가 없으면 빈 배열을 반환한다", async () => {
-    mockFrom.mockReturnValue(createChain([]) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain([]) as unknown as ReturnType<typeof supabaseServer.from>);
     const result = await getMeetingsByDateRange("2025-01-01", "2025-01-31");
     expect(result).toEqual([]);
   });
 
   it("에러가 발생하면 throw한다", async () => {
     const error = new Error("Query failed");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(
       getMeetingsByDateRange("2025-01-01", "2025-01-31")
     ).rejects.toThrow("Query failed");
@@ -88,7 +88,7 @@ describe("getParticipationByDateRange", () => {
       { name: "홍길동", birthYear: 1990 },
       { name: "김철수", birthYear: 1985 },
     ];
-    mockFrom.mockReturnValue(createChain(meetings) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(meetings) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await getParticipationByDateRange("2025-01-01", "2025-01-31");
 
@@ -98,7 +98,7 @@ describe("getParticipationByDateRange", () => {
 
   it("에러가 발생하면 throw한다", async () => {
     const error = new Error("DB error");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(
       getParticipationByDateRange("2025-01-01", "2025-01-31")
     ).rejects.toThrow("DB error");
@@ -110,7 +110,7 @@ describe("getParticipationByDateRange", () => {
 describe("getFounderMeetingsByDateRange", () => {
   it("founder=true 조건으로 meeting 테이블을 조회한다", async () => {
     const meetings = [{ name: "홍길동", birthYear: 1990 }];
-    mockFrom.mockReturnValue(createChain(meetings) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(meetings) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await getFounderMeetingsByDateRange("2025-01-01", "2025-01-31");
 
@@ -120,7 +120,7 @@ describe("getFounderMeetingsByDateRange", () => {
 
   it("에러가 발생하면 throw한다", async () => {
     const error = new Error("Founder query error");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(
       getFounderMeetingsByDateRange("2025-01-01", "2025-01-31")
     ).rejects.toThrow("Founder query error");
@@ -132,7 +132,7 @@ describe("getFounderMeetingsByDateRange", () => {
 describe("getUserMonthlyCounts", () => {
   it("accountId로 필터링된 참여/개설 수를 반환한다", async () => {
     const rows = [{ founder: false }, { founder: true }, { founder: true }];
-    mockFrom.mockReturnValue(createChain(rows) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(rows) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await getUserMonthlyCounts({
       accountId: "kakao-123",
@@ -145,7 +145,7 @@ describe("getUserMonthlyCounts", () => {
   });
 
   it("데이터가 없으면 0을 반환한다", async () => {
-    mockFrom.mockReturnValue(createChain(null) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await getUserMonthlyCounts({
       accountId: "kakao-123",
@@ -158,7 +158,7 @@ describe("getUserMonthlyCounts", () => {
 
   it("에러가 발생하면 throw한다", async () => {
     const error = new Error("Count query failed");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(
       getUserMonthlyCounts({
         accountId: "kakao-123",
@@ -185,7 +185,7 @@ describe("insertMeeting", () => {
 
   it("meeting 테이블에 데이터를 삽입한다", async () => {
     const inserted = [{ id: 1, ...meetingParams }];
-    mockFrom.mockReturnValue(createChain(inserted) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(inserted) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await insertMeeting(meetingParams);
 
@@ -195,7 +195,7 @@ describe("insertMeeting", () => {
 
   it("에러가 발생하면 throw한다", async () => {
     const error = new Error("Insert failed");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(insertMeeting(meetingParams)).rejects.toThrow("Insert failed");
   });
 });
@@ -205,7 +205,7 @@ describe("insertMeeting", () => {
 describe("updateMeeting", () => {
   it("meeting 테이블의 행을 수정한다", async () => {
     const updated = [{ _id: 7, meeting_time: "09:00" }];
-    mockFrom.mockReturnValue(createChain(updated) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(updated) as unknown as ReturnType<typeof supabaseServer.from>);
 
     const result = await updateMeeting(7, { meeting_time: "09:00" });
 
@@ -214,7 +214,7 @@ describe("updateMeeting", () => {
   });
 
   it("매칭되는 행이 없으면 throw한다", async () => {
-    mockFrom.mockReturnValue(createChain([]) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain([]) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(updateMeeting(99, { meeting_time: "09:00" })).rejects.toThrow(/no row matched/);
   });
 
@@ -225,7 +225,7 @@ describe("updateMeeting", () => {
 
   it("DB 에러가 발생하면 throw한다", async () => {
     const error = new Error("Update error");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(updateMeeting(7, { meeting_time: "09:00" })).rejects.toThrow("Update error");
   });
 });
@@ -234,19 +234,19 @@ describe("updateMeeting", () => {
 
 describe("deleteMeeting", () => {
   it("meeting 테이블의 행을 삭제한다", async () => {
-    mockFrom.mockReturnValue(createChain(null, null, 1) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, null, 1) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(deleteMeeting(7)).resolves.toBeUndefined();
     expect(mockFrom).toHaveBeenCalledWith("meeting");
   });
 
   it("매칭되는 행이 없으면 throw한다", async () => {
-    mockFrom.mockReturnValue(createChain(null, null, 0) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, null, 0) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(deleteMeeting(99)).rejects.toThrow(/no row matched/);
   });
 
   it("DB 에러가 발생하면 throw한다", async () => {
     const error = new Error("Delete error");
-    mockFrom.mockReturnValue(createChain(null, error) as ReturnType<typeof supabaseServer.from>);
+    mockFrom.mockReturnValue(createChain(null, error) as unknown as ReturnType<typeof supabaseServer.from>);
     await expect(deleteMeeting(7)).rejects.toThrow("Delete error");
   });
 });

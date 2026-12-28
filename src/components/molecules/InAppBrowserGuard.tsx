@@ -72,12 +72,12 @@ export function InAppBrowserGuard() {
     >
       <div style={{ fontSize: 40 }}>🌐</div>
       <h2 style={{ fontSize: 20, fontWeight: 700, margin: 0, textAlign: "center" }}>
-        외부 브라우저에서 열어주세요
+        다른 브라우저에서 열어 주세요
       </h2>
       <p style={{ fontSize: 14, lineHeight: 1.6, textAlign: "center", color: "#ddd", margin: 0, maxWidth: 320 }}>
         {info.isKakao
-          ? "카카오톡 인앱브라우저에서는 로그인이 정상 작동하지 않습니다.\n아래 버튼을 누르거나 우측 상단 메뉴에서\n'다른 브라우저로 열기'를 선택해주세요."
-          : "현재 사용 중인 앱 내 브라우저에서는 로그인이 정상 작동하지 않습니다.\nSafari 또는 Chrome 등 기본 브라우저로 열어주세요."}
+          ? "카카오톡 안에서는 로그인할 수 없어요.\n아래 버튼을 누르거나 오른쪽 위 메뉴에서\n'다른 브라우저로 열기'를 골라 주세요."
+          : "이 앱 안에서는 로그인할 수 없어요.\nSafari나 Chrome에서 열어 주세요."}
       </p>
       {(info.isKakao || info.isAndroid) && (
         <button
@@ -86,7 +86,7 @@ export function InAppBrowserGuard() {
           className="btn btn-block btn-tall"
           style={{
             background: "var(--tcrc-accent-green, #2EBE5C)",
-            color: "#fff",
+            color: "var(--tcrc-text-inverted, #0B0D10)",
             maxWidth: 320,
             border: "none",
             borderRadius: 14,
@@ -113,7 +113,7 @@ export function InAppBrowserGuard() {
             lineHeight: 1.5,
           }}
         >
-          주소를 복사해서 Safari/Chrome에 붙여넣어주세요:
+          주소를 복사해 Safari나 Chrome에 붙여 넣어 주세요.
           <br />
           <code style={{ color: "#fff" }}>{currentUrl}</code>
         </div>

@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { mobileErrorResponse, requireMobileSession } from "@/lib/auth/mobile-session";
 import { checkout } from "@/lib/services/checkout";
+import { ALREADY_CHECKED_IN } from "@/lib/domain/meeting/constants";
 
 export const dynamic = "force-dynamic";
-
-const CONFLICT_MESSAGE = "이미 출석체크가 완료된 항목입니다.";
 
 export async function POST(request: NextRequest) {
   try {
@@ -24,7 +23,7 @@ export async function POST(request: NextRequest) {
     );
 
     if (!result.success) {
-      const status = result.message === CONFLICT_MESSAGE ? 409 : 400;
+      const status = result.message === ALREADY_CHECKED_IN ? 409 : 400;
       const error = status === 409 ? "already_checked_in" : "checkout_failed";
       return NextResponse.json({ ok: false, error, message: result.message }, { status });
     }

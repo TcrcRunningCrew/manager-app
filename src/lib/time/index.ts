@@ -75,3 +75,35 @@ export function kstNotificationFromDateTime(
     minute: String(plain.minute).padStart(2, "0"),
   };
 }
+
+/** DB timestamptz 문자열 → KST 날짜 "YYYY-MM-DD" */
+export function instantToKstDate(iso: string): string {
+  // PostgREST 는 "+00:00" 오프셋을 붙여 주므로 Instant 로 바로 읽힌다.
+  return Temporal.Instant.from(iso).toZonedDateTimeISO(KST).toPlainDate().toString();
+}
+
+const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const;
+
+export function weekdayKo(date: string | Temporal.PlainDate): string {
+  return WEEKDAYS[Temporal.PlainDate.from(date).dayOfWeek - 1];
+}
+
+/** "YYYY-MM" 이고 실제로 있는 달이면 그대로, 아니면 null */
+export function parseYM(value: string | null | undefined): string | null {
+  return value && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) ? value : null;
+}
+
+/** "YYYY-MM-DD" 이고 실제로 있는 날짜면 그대로, 아니면 null */
+export function parseYMD(value: string | null | undefined): string | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  try {
+    return Temporal.PlainDate.from(value, { overflow: "reject" }).toString();
+  } catch {
+    return null;
+  }
+}
+
+/** "2026-12-28" → "12.28" */
+export function shortDate(date: string): string {
+  return date.slice(5).replace("-", ".");
+}

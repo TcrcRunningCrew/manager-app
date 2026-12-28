@@ -1,12 +1,13 @@
 // T.C.R.C Service Worker
-const CACHE_NAME = "tcrc-v1";
-const OFFLINE_URLS = ["/", "/checkout", "/ranking"];
+const CACHE_NAME = "tcrc-v2";
+const OFFLINE_URL = "/offline.html";
 
+// 화면(HTML)은 로그인 정보가 담겨 있어 저장하지 않는다. 연결이 끊기면 안내 화면만 보여 준다.
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(OFFLINE_URLS))
+      .then((cache) => cache.addAll([OFFLINE_URL]))
       .then(() => self.skipWaiting())
   );
 });
@@ -15,26 +16,17 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
-          keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-        )
-      )
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request).catch(() =>
-        caches.match(event.request).then((r) => r || caches.match("/"))
-      )
-    );
+    event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE_URL)));
   }
 });
 
-// 푸시 알림 수신
 self.addEventListener("push", (event) => {
   if (!event.data) return;
 
@@ -45,36 +37,55 @@ self.addEventListener("push", (event) => {
     data = { title: "T.C.R.C", body: event.data.text() };
   }
 
-  const options = {
-    body: data.body,
-    icon: "/api/icons/192",
-    badge: "/api/icons/192",
-    tag: "tcrc-attendance",
-    renotify: true,
-    data: { url: data.url || "/" },
-    actions: [{ action: "open", title: "앱 열기" }],
-  };
-
+  // tag 를 고정하면 여러 명이 연달아 출석할 때 마지막 알림만 남는다. 그래서 붙이지 않는다.
   event.waitUntil(
-    self.registration.showNotification(data.title || "T.C.R.C", options)
+    Promise.all([
+      self.registration.showNotification(data.title || "T.C.R.C", {
+        body: data.body,
+        icon: "/api/icons/192",
+        badge: "/api/icons/badge",
+        data: { url: data.url || "/" },
+      }),
+      self.navigator.setAppBadge ? self.navigator.setAppBadge().catch(() => {}) : undefined,
+    ])
   );
 });
 
-// 알림 클릭 처리
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = event.notification.data?.url || "/";
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  // 알림으로는 우리 앱 안의 화면만 연다.
+  const url = target.origin === self.location.origin ? target.href : self.location.origin;
 
   event.waitUntil(
-    clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
-        for (const client of clientList) {
-          if (client.url === url && "focus" in client) {
-            return client.focus();
-          }
-        }
-        if (clients.openWindow) return clients.openWindow(url);
-      })
+    (async () => {
+      const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      const open = windows.find((c) => c.visibilityState === "visible") || windows[0];
+      if (!open) return self.clients.openWindow(url);
+      try {
+        const focused = await open.focus();
+        if (focused.url !== url) await focused.navigate(url);
+      } catch {
+        // 이 워커가 아직 제어하지 않는 창은 이동시킬 수 없다.
+        await self.clients.openWindow(url);
+      }
+    })()
+  );
+});
+
+// 브라우저가 구독을 새로 발급하면 서버에도 알려야 알림이 끊기지 않는다.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  event.waitUntil(
+    (async () => {
+      const options = event.oldSubscription?.options;
+      const subscription =
+        event.newSubscription || (options && (await self.registration.pushManager.subscribe(options)));
+      if (!subscription) return;
+      await fetch("/api/push/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription }),
+      });
+    })()
   );
 });

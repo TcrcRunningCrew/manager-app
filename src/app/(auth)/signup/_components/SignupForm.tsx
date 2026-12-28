@@ -50,7 +50,7 @@ export default function SignupForm() {
       void reportSignupError({ stage: "session-guard", message, userAgent });
       setErrorDialog({
         open: true,
-        message: "로그인 정보가 만료되었습니다. 다시 로그인해주세요.",
+        message: "로그인한 지 오래됐어요. 다시 로그인해 주세요.",
       });
       return;
     }
@@ -65,14 +65,14 @@ export default function SignupForm() {
       const result = await signupAction({ name, birthYear, email });
       if (!result.success) {
         const messageByReason: Record<string, string> = {
-          unauthenticated: "로그인이 필요합니다. 다시 로그인해주세요.",
-          invalid_name: "이름을 2~5 글자까지 입력해주세요.",
-          invalid_birth_year: "태어난 연도를 2자리 또는 4자리로 입력해주세요.",
-          invalid_email: "이메일 형식이 올바르지 않습니다.",
+          unauthenticated: "로그인한 지 오래됐어요. 다시 로그인해 주세요.",
+          invalid_name: "이름을 2~5글자로 적어 주세요.",
+          invalid_birth_year: "태어난 연도를 2자리나 4자리로 적어 주세요.",
+          invalid_email: "이메일 주소를 다시 확인해 주세요.",
         };
         setErrorDialog({
           open: true,
-          message: messageByReason[result.reason] ?? "입력값을 확인해주세요.",
+          message: messageByReason[result.reason] ?? "적은 내용을 다시 확인해 주세요.",
         });
         setIsSubmitting(false);
         return;
@@ -87,7 +87,7 @@ export default function SignupForm() {
       });
       setErrorDialog({
         open: true,
-        message: "회원가입 중 문제가 발생했습니다. 잠시 후 다시 시도해주세요.",
+        message: "가입을 마치지 못했어요. 잠깐 뒤에 다시 해 주세요.",
       });
       setIsSubmitting(false);
       return;
@@ -130,14 +130,14 @@ export default function SignupForm() {
       >
         <span style={{ fontSize: 16, lineHeight: 1.4 }}>⚠️</span>
         <p style={{ fontSize: 13, color: "var(--tcrc-text-primary)", lineHeight: 1.5, margin: 0 }}>
-          카카오 로그인 시 <strong>이메일 정보 동의</strong>를 허용해주세요.
-          동의하지 않으면 회원가입이 정상적으로 처리되지 않을 수 있습니다.
+          카카오로 로그인할 때 <strong>이메일 제공</strong>에 동의해 주세요.
+          이메일이 있어야 가입을 마칠 수 있어요.
         </p>
       </div>
 
       <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0s" }}>
-        <label className='field-label'>이름</label>
-        <input
+        <label className='field-label' htmlFor='name'>이름</label>
+        <input id='name'
           className='field-input ios-input'
           placeholder='홍길동'
           autoComplete='name'
@@ -145,14 +145,14 @@ export default function SignupForm() {
         />
         {formState.errors.name && (
           <p style={{ marginTop: 6, fontSize: 12, color: "var(--tcrc-status-error)" }}>
-            이름을 2~5 글자까지 입력해주세요.
+            이름을 2~5글자로 적어 주세요.
           </p>
         )}
       </div>
 
       <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.07s" }}>
-        <label className='field-label'>년생</label>
-        <input
+        <label className='field-label' htmlFor='birthYear'>년생</label>
+        <input id='birthYear'
           className='field-input ios-input'
           placeholder='94 또는 1994'
           inputMode='numeric'
@@ -161,14 +161,14 @@ export default function SignupForm() {
         />
         {formState.errors.birthYear && (
           <p style={{ marginTop: 6, fontSize: 12, color: "var(--tcrc-status-error)" }}>
-            태어난연도를 2자리(94) 또는 4자리(1994)로 입력해주세요.
+            태어난 연도를 2자리(94)나 4자리(1994)로 적어 주세요.
           </p>
         )}
       </div>
 
       <div style={{ animation: "slide-up 0.3s ease-out both", animationDelay: "0.14s" }}>
-        <label className='field-label'>이메일</label>
-        <input
+        <label className='field-label' htmlFor='email'>이메일</label>
+        <input id='email'
           className='field-input ios-input'
           placeholder='abc@gmail.com'
           type='email'
@@ -180,7 +180,7 @@ export default function SignupForm() {
         />
         {formState.errors.email && (
           <p style={{ marginTop: 6, fontSize: 12, color: "var(--tcrc-status-error)" }}>
-            이메일형식으로 입력해주세요
+            이메일 주소를 다시 확인해 주세요.
           </p>
         )}
       </div>
@@ -191,7 +191,7 @@ export default function SignupForm() {
           className='btn btn-block btn-tall'
           style={{
             background: "var(--tcrc-accent-green)",
-            color: "#fff",
+            color: "#06210F",
             opacity: buttonDisabled ? 0.6 : 1,
             pointerEvents: buttonDisabled ? "none" : "auto",
           }}

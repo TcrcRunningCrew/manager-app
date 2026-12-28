@@ -36,7 +36,7 @@ export function ActionCard({
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <div className="t-display" style={{ fontSize: 26, whiteSpace: "pre-line" }}>{label}</div>
         {sub && (
-          <div style={{ fontWeight: 600, fontSize: 13, opacity: 0.78 }}>{sub}</div>
+          <div style={{ fontWeight: 600, fontSize: 13 }}>{sub}</div>
         )}
       </div>
       <div

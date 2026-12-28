@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { type CheckoutRankingData } from "@/lib/services/checkout";
 
@@ -22,6 +22,12 @@ export function CheckoutSuccessModal({
   rankingData,
 }: CheckoutSuccessModalProps) {
   const router = useRouter();
+  const ref = useRef<HTMLDialogElement>(null);
+
+  // 포커스 가두기와 Esc 닫기는 native <dialog> 가 맡는다.
+  useEffect(() => {
+    if (isOpen && ref.current && !ref.current.open) ref.current.showModal();
+  }, [isOpen]);
 
   const confetti = useMemo(() => {
     const colors = [
@@ -48,15 +54,7 @@ export function CheckoutSuccessModal({
   const formattedDate = date.replace(/(\d{4})-(\d{2})-(\d{2})/, "$1.$2.$3");
 
   return (
-    /* position: absolute so it's contained within .mobile-viewport (position: relative + overflow: hidden) */
-    <div
-      style={{
-        position: "absolute",
-        inset: 0,
-        zIndex: 50,
-        overflow: "hidden",
-      }}
-    >
+    <dialog ref={ref} aria-labelledby="checkout-done" className="phone-dialog" onClose={onClose}>
       {/* Backdrop */}
       <div
         onClick={onClose}
@@ -97,7 +95,7 @@ export function CheckoutSuccessModal({
           position: "absolute",
           left: 16,
           right: 16,
-          bottom: 32,
+          bottom: "calc(16px + env(safe-area-inset-bottom))",
           background: "var(--tcrc-bg-inset)",
           border: "1px solid var(--tcrc-line)",
           borderRadius: 22,
@@ -165,9 +163,9 @@ export function CheckoutSuccessModal({
             </svg>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-            <div className="t-display" style={{ fontSize: 40, color: "var(--tcrc-text-primary)" }}>
-              출석 완료
-            </div>
+            <h2 id="checkout-done" className="t-display" style={{ fontSize: 40, color: "var(--tcrc-text-primary)" }}>
+              출석했어요
+            </h2>
             <div
               style={{
                 fontWeight: 600,
@@ -287,6 +285,6 @@ export function CheckoutSuccessModal({
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

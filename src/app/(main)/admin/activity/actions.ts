@@ -9,28 +9,30 @@ import {
   fetchMoreCheckouts,
 } from "@/lib/services/admin";
 
+export type ActionResult = { ok: true } | { ok: false; message: string };
+
 export async function updateMeetingAction(
   id: string | number,
   changes: MeetingUpdate,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<ActionResult> {
   try {
     await requireAdminAction();
     return await updateMeetingEntry(id, changes);
   } catch (e) {
     console.error("[admin/activity] updateMeeting failed", e);
-    return { ok: false, message: "수정 중 오류가 발생했습니다." };
+    return { ok: false, message: "고치지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }
 
 export async function deleteMeetingAction(
   id: string | number,
-): Promise<{ ok: true } | { ok: false; message: string }> {
+): Promise<ActionResult> {
   try {
     await requireAdminAction();
     return await deleteMeetingEntry(id);
   } catch (e) {
     console.error("[admin/activity] deleteMeeting failed", e);
-    return { ok: false, message: "삭제 중 오류가 발생했습니다." };
+    return { ok: false, message: "지우지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }
 
@@ -44,6 +46,6 @@ export async function fetchMoreCheckoutsAction(params: {
     return await fetchMoreCheckouts(params);
   } catch (e) {
     console.error("[admin/activity] fetchMore failed", e);
-    return { ok: false, message: "추가 데이터를 불러오지 못했습니다." };
+    return { ok: false, message: "더 불러오지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }

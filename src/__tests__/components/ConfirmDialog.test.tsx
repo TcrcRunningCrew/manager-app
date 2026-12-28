@@ -22,9 +22,9 @@ describe("ConfirmDialog", () => {
     expect(screen.queryByText("숨겨진 메시지")).not.toBeInTheDocument();
   });
 
-  it("기본 버튼 텍스트는 'Close'이다", () => {
+  it("기본 버튼 텍스트는 '닫기'이다", () => {
     render(<ConfirmDialog isOpen={true} onClose={vi.fn()} message="메시지" />);
-    expect(screen.getByRole("button", { name: "Close", hidden: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "닫기", hidden: true })).toBeInTheDocument();
   });
 
   it("buttonText를 커스텀할 수 있다", () => {

@@ -9,6 +9,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  await deletePushSubscription(session.user.id);
+  const body = await request.json().catch(() => null);
+  const endpoint = typeof body?.endpoint === "string" ? body.endpoint : undefined;
+  await deletePushSubscription(session.user.id, endpoint);
   return NextResponse.json({ ok: true });
 }

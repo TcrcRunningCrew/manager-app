@@ -9,14 +9,7 @@ import { ActionCard } from "@/components/atoms/ActionCard";
 import { StatTile } from "@/components/atoms/StatTile";
 import { MarqueeStrip } from "@/components/molecules/MarqueeStrip";
 import { LoginScreen } from "./LoginScreen";
-import { HomeAdminButton } from "./HomeAdminButton";
 import { InAppBrowserGuard } from "@/components/molecules/InAppBrowserGuard";
-import dynamic from "next/dynamic";
-
-const Lottie = dynamic(() => import("lottie-react"), {
-  ssr: false,
-  loading: () => <div style={{ color: "var(--tcrc-text-secondary)" }}>로딩중...</div>,
-});
 
 // useSearchParams는 Suspense boundary 안에서만 안전하게 사용 가능 (Next.js 14)
 function OAuthErrorWatcher({ onError }: { onError: (msg: string) => void }) {
@@ -27,12 +20,12 @@ function OAuthErrorWatcher({ onError }: { onError: (msg: string) => void }) {
     const error = searchParams.get("error");
     if (!error) return;
 
-    let message = "로그인에 실패했습니다. 다시 시도해 주세요.";
+    let message = "로그인하지 못했어요. 다시 해 주세요.";
     if (error === "email_required") {
       message =
-        "회원가입에는 카카오 이메일 동의가 필요합니다.\n카카오 로그인 화면에서 이메일 항목을 허용한 뒤 다시 시도해주세요.";
+        "카카오 로그인 화면에서 이메일 항목을 허용하면 가입할 수 있어요.";
     } else if (error === "oauth_failed") {
-      message = "카카오 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.";
+      message = "카카오 로그인이 끝나지 않았어요. 잠깐 뒤에 다시 해 주세요.";
     }
     onError(message);
     router.replace("/");
@@ -42,13 +35,11 @@ function OAuthErrorWatcher({ onError }: { onError: (msg: string) => void }) {
 }
 
 interface HomeClientProps {
-  isAdmin: boolean;
   monthlyParticipation: number;
   monthlyFounder: number;
 }
 
 export default function HomeClient({
-  isAdmin,
   monthlyParticipation,
   monthlyFounder,
 }: HomeClientProps) {
@@ -57,14 +48,13 @@ export default function HomeClient({
 
   const [errorDialog, setErrorDialog] = useState({ open: false, message: "" });
   const [isLoading, setIsLoading] = useState(false);
-  const [lottieData, setLottieData] = useState<any>(null);
 
   const handleLoginClick = async () => {
     setIsLoading(true);
     try {
       await signIn("kakao", { callbackUrl: "/" });
     } catch {
-      setErrorDialog({ open: true, message: "로그인 중 에러가 발생했습니다." });
+      setErrorDialog({ open: true, message: "로그인하지 못했어요. 잠깐 뒤에 다시 해 주세요." });
       setIsLoading(false);
     }
   };
@@ -79,46 +69,15 @@ export default function HomeClient({
     }
   }, [router, session, status]);
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      import("@/lib/lottie.json").then((data) => setLottieData(data));
-    }
-  }, [status]);
-
-  // 로딩 중
-  if (status === "loading") {
-    return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          height: "100%",
-          background: "#000",
-        }}
-      >
-        <div
-          style={{
-            width: 8,
-            height: 8,
-            borderRadius: "50%",
-            background: "var(--tcrc-accent)",
-            animation: "fade-in 1s ease infinite alternate",
-          }}
-        />
-      </div>
-    );
-  }
-
   // 비로그인 — 로그인 화면
-  if (status === "unauthenticated") {
+  if (status !== "authenticated") {
     return (
       <>
         <InAppBrowserGuard />
         <Suspense>
           <OAuthErrorWatcher onError={(msg) => setErrorDialog({ open: true, message: msg })} />
         </Suspense>
-        <LoginScreen onLogin={handleLoginClick} />
+        <LoginScreen onLogin={handleLoginClick} pending={isLoading} />
         <ConfirmDialog
           isOpen={errorDialog.open}
           onClose={() => setErrorDialog({ open: false, message: "" })}
@@ -139,15 +98,6 @@ export default function HomeClient({
         color: "var(--tcrc-text-primary)",
       }}
     >
-      {/* 로딩 오버레이 */}
-      {isLoading && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-          <div className="w-32 h-32">
-            <Lottie animationData={lottieData} loop />
-          </div>
-        </div>
-      )}
-
       {/* 브랜드 블록 */}
       <div
         style={{
@@ -157,9 +107,9 @@ export default function HomeClient({
       >
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-            <div className="t-display" style={{ fontSize: 56, color: "var(--tcrc-text-primary)" }}>
+            <h1 className="t-display" style={{ fontSize: 56, color: "var(--tcrc-text-primary)" }}>
               T.C.R.C
-            </div>
+            </h1>
             <div
               style={{
                 fontWeight: 700,
@@ -176,7 +126,7 @@ export default function HomeClient({
           <button
             onClick={() => signOut()}
             className="icon-btn ios-button"
-            style={{ background: "var(--tcrc-accent-green)", color: "#fff" }}
+            style={{ background: "var(--tcrc-bg-surface)", color: "var(--tcrc-text-secondary)" }}
             aria-label="로그아웃"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -228,7 +178,7 @@ export default function HomeClient({
             label="출석체크"
             sub="오늘의 모임에 출석하기"
             color="var(--tcrc-accent-green)"
-            onColor="#fff"
+            onColor="#06210F"
             onClick={() => router.push("/checkout")}
           />
           <ActionCard
@@ -268,11 +218,6 @@ export default function HomeClient({
               color="var(--tcrc-bg-surface)"
             />
           </div>
-          {isAdmin && (
-            <div style={{ marginTop: 8 }}>
-              <HomeAdminButton />
-            </div>
-          )}
         </div>
       </div>
 

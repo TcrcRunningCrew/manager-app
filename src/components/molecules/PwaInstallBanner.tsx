@@ -1,145 +1,77 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { X } from "lucide-react";
+import { isIOS, isStandalone } from "@/lib/push/browser";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
+const DISMISSED_KEY = "pwa-banner-dismissed";
+
+/** 탭바 바로 위에 놓인다. 화면을 덮지 않고 본문 영역을 그만큼 줄인다. */
 export function PwaInstallBanner() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [showIosGuide, setShowIosGuide] = useState(false);
 
   useEffect(() => {
-    if (window.matchMedia("(display-mode: standalone)").matches) {
-      setIsStandalone(true);
-      return;
-    }
-    if (localStorage.getItem("pwa-banner-dismissed")) {
-      setDismissed(true);
-      return;
-    }
+    if (isStandalone() || localStorage.getItem(DISMISSED_KEY)) return;
+    setShowIosGuide(isIOS());
 
-    const ua = navigator.userAgent;
-    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
-    setIsIOS(isIOSDevice);
-
-    const handler = (e: Event) => {
+    const onPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      setPrompt(e as BeforeInstallPromptEvent);
     };
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
 
-  const handleInstall = async () => {
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === "accepted") setDeferredPrompt(null);
+  if (!prompt && !showIosGuide) return null;
+
+  const dismiss = () => {
+    localStorage.setItem(DISMISSED_KEY, "1");
+    setPrompt(null);
+    setShowIosGuide(false);
   };
 
-  const handleDismiss = () => {
-    localStorage.setItem("pwa-banner-dismissed", "1");
-    setDismissed(true);
-    setDeferredPrompt(null);
+  const install = async () => {
+    if (!prompt) return;
+    await prompt.prompt();
+    await prompt.userChoice;
+    // 브라우저는 이 창을 한 번만 띄울 수 있게 한다.
+    setPrompt(null);
   };
-
-  if (isStandalone || dismissed) return null;
-  if (!deferredPrompt && !isIOS) return null;
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        zIndex: 100,
-        padding: "16px 20px 32px",
-        background: "var(--tcrc-bg-surface)",
-        borderTop: "1px solid var(--tcrc-line)",
-        display: "flex",
-        flexDirection: "column",
-        gap: 12,
-        boxShadow: "0 -8px 32px rgba(0,0,0,0.4)",
-      }}
+    <aside
+      aria-label="앱 설치 안내"
+      className="flex shrink-0 items-center gap-3 border-t border-tcrc-line bg-tcrc-bg-surface py-3 pl-[calc(16px+env(safe-area-inset-left))] pr-[calc(8px+env(safe-area-inset-right))]"
     >
-      <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 12,
-            background: "#0B0D10",
-            border: "1.5px solid #C8FF3E",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            flexShrink: 0,
-          }}
-        >
-          <span
-            style={{ color: "#C8FF3E", fontWeight: 900, fontSize: 13, letterSpacing: "-0.5px" }}
-          >
-            TCRC
-          </span>
-        </div>
-        <div style={{ flex: 1 }}>
-          <div
-            style={{
-              color: "var(--tcrc-text-primary)",
-              fontWeight: 700,
-              fontSize: 15,
-              marginBottom: 2,
-            }}
-          >
-            홈화면에 추가하기
-          </div>
-          <div style={{ color: "var(--tcrc-text-tertiary)", fontSize: 13 }}>
-            {isIOS
-              ? "Safari 하단 공유 버튼 → 홈 화면에 추가"
-              : "앱처럼 빠르게 출석체크"}
-          </div>
-        </div>
-        <button
-          onClick={handleDismiss}
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--tcrc-text-tertiary)",
-            fontSize: 22,
-            cursor: "pointer",
-            padding: "4px 8px",
-          }}
-          aria-label="닫기"
-        >
-          ×
-        </button>
+      <div className="min-w-0 flex-1">
+        <p className="text-tcrc-title3">홈 화면에 추가하기</p>
+        <p className="mt-0.5 text-tcrc-caption text-tcrc-text-tertiary">
+          {prompt ? "앱처럼 바로 열고 출석해요" : "공유 버튼을 누르고 ‘홈 화면에 추가’를 골라 주세요"}
+        </p>
       </div>
-
-      {!isIOS && (
+      {prompt && (
         <button
-          onClick={handleInstall}
-          style={{
-            background: "#C8FF3E",
-            color: "#0B0D10",
-            border: "none",
-            borderRadius: 10,
-            padding: "13px",
-            fontWeight: 800,
-            fontSize: 15,
-            cursor: "pointer",
-            letterSpacing: "-0.01em",
-          }}
+          type="button"
+          onClick={install}
+          className="h-11 shrink-0 rounded-tcrc-lg bg-tcrc-accent px-4 text-tcrc-body font-bold text-tcrc-text-inverted active:opacity-70"
         >
-          지금 설치
+          추가하기
         </button>
       )}
-    </div>
+      <button
+        type="button"
+        onClick={dismiss}
+        aria-label="안내 닫기"
+        className="flex h-11 w-11 shrink-0 items-center justify-center text-tcrc-text-tertiary active:opacity-60"
+      >
+        <X size={20} aria-hidden />
+      </button>
+    </aside>
   );
 }

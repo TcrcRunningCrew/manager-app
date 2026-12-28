@@ -3,14 +3,31 @@
 import { requireAdminAction } from "@/lib/auth/admin-guard";
 import { toggleAdmin, toggleActivation, proxyCheckout } from "@/lib/services/admin";
 
-export async function toggleAdminAction(accountId: string, isAdmin: boolean) {
-  await requireAdminAction();
-  return await toggleAdmin(accountId, isAdmin);
+type ToggleResult = { ok: true } | { ok: false; message: string };
+const SAVE_FAILED = { ok: false, message: "저장하지 못했어요. 잠깐 뒤에 다시 해 주세요." } as const;
+
+export async function toggleAdminAction(accountId: string, isAdmin: boolean): Promise<ToggleResult> {
+  try {
+    const adminId = await requireAdminAction();
+    // 마지막 운영진이 스스로 빠져 아무도 못 들어오는 일을 막는다.
+    if (adminId === accountId && !isAdmin) {
+      return { ok: false, message: "내 권한은 다른 운영진이 끌 수 있어요." };
+    }
+    return await toggleAdmin(accountId, isAdmin);
+  } catch (e) {
+    console.error("[admin/users] toggleAdmin failed", e);
+    return SAVE_FAILED;
+  }
 }
 
-export async function toggleActivationAction(accountId: string, activation: boolean) {
-  await requireAdminAction();
-  return await toggleActivation(accountId, activation);
+export async function toggleActivationAction(accountId: string, activation: boolean): Promise<ToggleResult> {
+  try {
+    await requireAdminAction();
+    return await toggleActivation(accountId, activation);
+  } catch (e) {
+    console.error("[admin/users] toggleActivation failed", e);
+    return SAVE_FAILED;
+  }
 }
 
 /**
@@ -30,6 +47,6 @@ export async function proxyCheckoutAction(params: {
     return await proxyCheckout(adminId, params);
   } catch (e) {
     console.error("[admin/users] proxyCheckout failed", e);
-    return { ok: false, message: "대리 출석 중 오류가 발생했습니다." };
+    return { ok: false, message: "출석을 저장하지 못했어요. 잠깐 뒤에 다시 해 주세요." };
   }
 }
