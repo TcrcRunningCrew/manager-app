@@ -11,6 +11,6 @@
     ]
   },
   "overrides": [
-    { "files": ["src/pages_legacy/**", "src/__tests__/**"], "rules": { "no-restricted-syntax": "off" } }
+    { "files": ["src/__tests__/**"], "rules": { "no-restricted-syntax": "off" } }
   ]
 }
